@@ -1,0 +1,61 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "spare",
+  "spare_name",
+  "qty",
+  "spare_type"
+ ],
+ "fields": [
+  {
+   "fieldname": "spare",
+   "fieldtype": "Link",
+   "label": "Spare",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "spare_name",
+   "fieldtype": "Data",
+   "label": "Spare Name",
+   "fetch_from": "spare.item_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "reqd": 1,
+   "default": "1",
+   "non_negative": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "spare_type",
+   "fieldtype": "Select",
+   "label": "Spare Type",
+   "options": "Standard\nOccasional",
+   "default": "Standard",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-18 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Repair Item Spare",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

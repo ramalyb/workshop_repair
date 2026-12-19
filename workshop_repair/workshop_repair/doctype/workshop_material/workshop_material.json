@@ -1,0 +1,189 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "serial_no",
+  "customer",
+  "repair_type",
+  "item_code",
+  "c1",
+  "status",
+  "repair_count",
+  "last_repair_job",
+  "s1",
+  "description",
+  "photo"
+ ],
+ "fields": [
+  {
+   "fieldname": "serial_no",
+   "fieldtype": "Data",
+   "label": "Serial / Tag No",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "repair_type",
+   "fieldtype": "Link",
+   "label": "Repair Type",
+   "options": "Repair Type",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Part No",
+   "options": "Item",
+   "description": "Model part number, e.g. 153643. Its Spares List fills new repair jobs."
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Returned\nIn Workshop\nRejected",
+   "default": "Returned",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "repair_count",
+   "fieldtype": "Int",
+   "label": "Completed Repairs",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "last_repair_job",
+   "fieldtype": "Link",
+   "label": "Latest Repair Job",
+   "options": "Repair Job",
+   "read_only": 1
+  },
+  {
+   "fieldname": "s1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Photo"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [
+  {
+   "link_doctype": "Repair Job",
+   "link_fieldname": "material",
+   "group": "Repairs"
+  }
+ ],
+ "modified": "2026-12-18 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Workshop Material",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Workshop Supervisor",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Projects Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Sales User",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Projects User",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Workshop Technician",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:MAT-{#####}",
+ "naming_rule": "Expression",
+ "title_field": "serial_no",
+ "show_title_field_in_link": 1,
+ "search_fields": "serial_no,customer,item_code",
+ "track_changes": 1,
+ "image_field": "photo"
+}

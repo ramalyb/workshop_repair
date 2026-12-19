@@ -1,0 +1,113 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "job_prefix",
+  "default_company",
+  "spares_warehouse",
+  "cost_center",
+  "c1",
+  "price_list",
+  "spares_markup",
+  "activity_type"
+ ],
+ "fields": [
+  {
+   "fieldname": "job_prefix",
+   "fieldtype": "Data",
+   "label": "Job Number Prefix",
+   "default": "JOB",
+   "description": "Projects get JOB01, JOB02 and so on. You can type your own number on the project instead."
+  },
+  {
+   "fieldname": "default_company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company"
+  },
+  {
+   "fieldname": "spares_warehouse",
+   "fieldtype": "Link",
+   "label": "Spares Warehouse",
+   "options": "Warehouse",
+   "description": "Spares are checked and issued here."
+  },
+  {
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "label": "Workshop Cost Center",
+   "options": "Cost Center"
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "label": "Spares Price List",
+   "options": "Price List"
+  },
+  {
+   "fieldname": "spares_markup",
+   "fieldtype": "Percent",
+   "label": "Markup if No Price",
+   "description": "Used on the stock cost when a spare has no price in the price list."
+  },
+  {
+   "fieldname": "activity_type",
+   "fieldtype": "Link",
+   "label": "Timesheet Activity",
+   "options": "Activity Type"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-18 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Workshop Repair Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Workshop Supervisor",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Projects Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1
+}

@@ -1,0 +1,17 @@
+.wb{padding:0 12px}
+.wb-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:12px 0 18px}
+.wb-title{font-size:26px;font-weight:700;line-height:1.1;color:var(--heading-color)}
+.wb-sub{color:var(--text-muted);margin-top:4px}
+.wb-filters{display:flex;gap:8px;flex-wrap:wrap}
+.wb-filters button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-color);font-weight:600}
+.wb-filters button[aria-pressed=true]{background:var(--text-color);color:var(--card-bg)}
+.wb-scroll{overflow-x:auto;padding-bottom:16px}
+.wb-cols{display:grid;grid-template-columns:repeat(7,minmax(158px,1fr));gap:12px;min-width:1190px}
+.wb-col h3{font-size:14px;font-weight:600;margin:0 0 10px;padding-bottom:8px;border-bottom:3px solid #0A4F96;display:flex;justify-content:space-between}
+.wb-col.wait h3{border-color:#D9731A}
+.wb-card{display:flex;flex-direction:column;gap:5px;background:var(--card-bg);border:1px solid var(--border-color);border-radius:8px;padding:12px;margin-bottom:10px;color:var(--text-color)}
+.wb-card:hover{text-decoration:none;border-color:var(--text-muted)}
+.wb-no{align-self:flex-start;background:#15212B;color:#fff;font-weight:700;border-radius:5px;padding:3px 9px}
+.wb-muted{color:var(--text-muted)}
+.wb-flag{align-self:flex-start;border-radius:4px;padding:2px 8px;font-weight:500;background:#FBE0DD;color:#861A14}
+.wb-flag.hold{background:#FFE9D6;color:#6B2D00}

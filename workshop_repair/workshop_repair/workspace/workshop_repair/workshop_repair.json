@@ -1,0 +1,81 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Workshop Board\", \"col\": 3}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"My Jobs\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Repair Jobs\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Projects\", \"col\": 3}}, {\"id\": \"s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Materials\", \"col\": 3}}, {\"id\": \"s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Profit per Job\", \"col\": 3}}, {\"id\": \"s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Repair Types\", \"col\": 3}}, {\"id\": \"s7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Settings\", \"col\": 3}}]",
+ "creation": "2026-12-18 21:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "tool",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Workshop Repair",
+ "links": [],
+ "modified": "2026-12-18 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Workshop Repair",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 20.0,
+ "shortcuts": [
+  {
+   "label": "Workshop Board",
+   "type": "Page",
+   "link_to": "workshop-board",
+   "color": "Grey"
+  },
+  {
+   "label": "My Jobs",
+   "type": "Page",
+   "link_to": "my-repair-jobs",
+   "color": "Grey"
+  },
+  {
+   "label": "Repair Jobs",
+   "type": "DocType",
+   "link_to": "Repair Job",
+   "color": "Grey",
+   "doc_view": "List"
+  },
+  {
+   "label": "Projects",
+   "type": "DocType",
+   "link_to": "Project",
+   "color": "Grey",
+   "doc_view": "List"
+  },
+  {
+   "label": "Materials",
+   "type": "DocType",
+   "link_to": "Workshop Material",
+   "color": "Grey",
+   "doc_view": "List"
+  },
+  {
+   "label": "Profit per Job",
+   "type": "Report",
+   "link_to": "Repair Job Profitability",
+   "color": "Grey"
+  },
+  {
+   "label": "Repair Types",
+   "type": "DocType",
+   "link_to": "Repair Type",
+   "color": "Grey",
+   "doc_view": "List"
+  },
+  {
+   "label": "Settings",
+   "type": "DocType",
+   "link_to": "Workshop Repair Settings",
+   "color": "Grey"
+  }
+ ],
+ "title": "Workshop Repair"
+}

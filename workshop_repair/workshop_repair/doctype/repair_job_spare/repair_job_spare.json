@@ -1,0 +1,121 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "spare",
+  "spare_name",
+  "spare_type",
+  "qty",
+  "used_qty",
+  "issued_qty",
+  "c1",
+  "rate",
+  "amount",
+  "is_extra",
+  "approved"
+ ],
+ "fields": [
+  {
+   "fieldname": "spare",
+   "fieldtype": "Link",
+   "label": "Spare",
+   "options": "Item",
+   "reqd": 1,
+   "columns": 2,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "spare_name",
+   "fieldtype": "Data",
+   "label": "Spare Name",
+   "fetch_from": "spare.item_name",
+   "columns": 2,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "spare_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Standard\nOccasional",
+   "default": "Standard",
+   "reqd": 1,
+   "columns": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Quoted Qty",
+   "default": "1",
+   "non_negative": 1,
+   "columns": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "used_qty",
+   "fieldtype": "Float",
+   "label": "Used Qty",
+   "non_negative": 1,
+   "columns": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "issued_qty",
+   "fieldtype": "Float",
+   "label": "Issued from Stock",
+   "columns": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "label": "Selling Rate",
+   "columns": 1,
+   "in_list_view": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "columns": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "is_extra",
+   "fieldtype": "Check",
+   "label": "Found After Order",
+   "description": "Added after the sales order, so the customer must approve it.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved",
+   "fieldtype": "Check",
+   "label": "Extra Approved",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-18 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Repair Job Spare",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

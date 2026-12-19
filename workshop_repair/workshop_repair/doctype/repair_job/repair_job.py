@@ -1,0 +1,301 @@
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import cint, flt, getdate
+
+from workshop_repair.workshop_repair.doctype.workshop_material.workshop_material import refresh_material
+
+CLOSED_TASK = ("Completed", "Cancelled")
+
+
+class RepairJob(Document):
+	def autoname(self):
+		from workshop_repair.project import ensure_job_no
+
+		job_no = ensure_job_no(self.project)
+		last = frappe.db.sql("select max(job_index) from `tabRepair Job` where project=%s", self.project)[0][0]
+		self.job_index = cint(last) + 1
+		self.name = f"{job_no}-{self.job_index:02d}"
+
+	def before_insert(self):
+		self.set_from_material()
+		template = frappe.get_cached_doc("Repair Type", self.repair_type)
+		self.labour_charge = self.labour_charge or template.labour_charge
+		self.unrepaired_charge = self.unrepaired_charge or template.unrepaired_charge
+		if not self.spares and self.item_code:
+			for row in frappe.get_doc("Item", self.item_code).get("wr_spares") or []:
+				if row.spare_type == "Standard":
+					self.append("spares", {"spare": row.spare, "spare_type": "Standard", "qty": row.qty})
+
+	def set_from_material(self):
+		material = frappe.get_cached_doc("Workshop Material", self.material)
+		self.serial_no, self.repair_type, self.item_code = material.serial_no, material.repair_type, material.item_code
+		self.customer, self.company = frappe.db.get_value("Project", self.project, ["customer", "company"])
+		if self.customer != material.customer:
+			frappe.throw(_("Material {0} belongs to {1}, but the project is for {2}").format(material.serial_no, material.customer, self.customer or _("no customer")))
+		busy = frappe.db.get_value("Repair Job", {"material": self.material, "status": ["not in", ["Delivered", "Cancelled"]], "name": ["!=", self.name or ""]})
+		if busy:
+			frappe.throw(_("{0} {1} is still open on job {2}").format(self.repair_type, self.serial_no, busy))
+
+	def validate(self):
+		self.lock_ordered_spares()
+		self.set_links()
+		self.set_prices()
+		self.set_issued_qty()
+		self.set_costs()
+		self.set_status()
+
+	def after_insert(self):
+		self.create_tasks()
+
+	def on_update(self):
+		before = self.get_doc_before_save()
+		if before and before.technician != self.technician:
+			for task in frappe.get_all("Task", {"wr_repair_job": self.name, "status": ["not in", CLOSED_TASK]}, ["name", "wr_technician", "wr_started_at"]):
+				if not task.wr_started_at and task.wr_technician in (None, "", before.technician):
+					frappe.db.set_value("Task", task.name, "wr_technician", self.technician)
+		if before and before.status != self.status:
+			# Change tracking is off because the timeline would show prices to technicians
+			self.add_comment("Info", _("changed status from {0} to {1}").format(_(before.status), _(self.status)))
+		refresh_material(self.material)
+
+	def on_trash(self):
+		for task in frappe.get_all("Task", {"wr_repair_job": self.name}, pluck="name"):
+			frappe.delete_doc("Task", task, ignore_permissions=True)
+		refresh_material(self.material, exclude=self.name)
+
+	# ---- tasks
+
+	def create_tasks(self):
+		project_end = frappe.db.get_value("Project", self.project, "expected_end_date")
+		end = self.due_date if self.due_date and (not project_end or getdate(self.due_date) <= getdate(project_end)) else None
+		for i, row in enumerate(frappe.get_cached_doc("Repair Type", self.repair_type).tasks, 1):
+			frappe.get_doc({
+				"doctype": "Task",
+				"subject": f"{self.name}: {row.task_name}",
+				"project": self.project,
+				"company": self.company,
+				"exp_end_date": end,
+				"expected_time": row.expected_hours,
+				"wr_repair_job": self.name,
+				"wr_stage": row.stage,
+				"wr_sequence": i,
+				"wr_technician": self.technician,
+			}).insert(ignore_permissions=True)
+
+	def get_tasks(self):
+		return frappe.get_all(
+			"Task",
+			filters={"wr_repair_job": self.name},
+			fields=["name", "subject", "status", "wr_stage", "wr_sequence", "wr_technician", "wr_started_at"],
+			order_by="wr_sequence, creation",
+		) if self.name else []
+
+	# ---- prices
+
+	def lock_ordered_spares(self):
+		"""What the customer ordered stays fixed. Anything new is an extra that needs approval."""
+		before = self.get_doc_before_save()
+		if not before or not before.sales_order:
+			return
+		old = {d.name: d for d in before.spares}
+		for row in self.spares:
+			prev = old.pop(row.name, None)
+			if not prev:
+				row.is_extra, row.approved = 1, 0
+			elif (not prev.is_extra or prev.approved) and (prev.spare != row.spare or flt(prev.qty) != flt(row.qty) or flt(prev.rate) != flt(row.rate)):
+				frappe.throw(_("Row {0}: {1} is already on the sales order. Add a new row for extra spares.").format(row.idx, prev.spare))
+		for prev in old.values():
+			if not prev.is_extra or prev.approved:
+				frappe.throw(_("{0} is already on the sales order and cannot be removed").format(prev.spare))
+
+	def set_prices(self):
+		for row in self.spares:
+			if not row.spare_name:
+				row.spare_name = frappe.get_cached_value("Item", row.spare, "item_name")
+			ordered = self.sales_order and (not row.is_extra or row.approved)
+			if not flt(row.rate) and not ordered:
+				row.rate = get_spare_price(row.spare)
+			row.amount = flt(row.qty) * flt(row.rate)
+		self.spares_total = sum(flt(d.amount) for d in self.spares)
+		self.unit_price = flt(self.labour_charge) + self.spares_total
+
+	def pending_extras(self):
+		return [d for d in self.spares if d.is_extra and not d.approved and flt(d.qty)]
+
+	# ---- links, stock and cost
+
+	def set_links(self):
+		exclude = self.flags.exclude_doc
+		self.quotation = find_document("Quotation", self.name, exclude, "p.docstatus<2 and p.status!='Lost' and ifnull(p.wr_is_extra,0)=0")
+		self.extra_quotation = find_document("Quotation", self.name, exclude, "p.docstatus<2 and p.status!='Lost' and p.wr_is_extra=1")
+		self.sales_order = find_document("Sales Order", self.name, exclude, "p.docstatus=1")
+		for doctype, field in (("Delivery Note", "delivery_note"), ("Sales Invoice", "sales_invoice")):
+			self.set(field, find_document(doctype, self.name, exclude, "p.docstatus=1 and p.is_return=0 and " + not_returned(doctype)))
+		self.order_price = flt(frappe.db.get_value("Sales Order Item", {"parent": self.sales_order, "wr_repair_job": self.name}, "base_rate")) if self.sales_order else 0
+
+	def set_issued_qty(self):
+		issued = issued_quantities(self.name, docstatus=(1,))
+		for row in self.spares:
+			row.issued_qty = 0
+		for row in self.spares:
+			take = min(issued.get(row.spare, 0), max(flt(row.used_qty), flt(row.qty)))
+			row.issued_qty = take
+			issued[row.spare] = issued.get(row.spare, 0) - take
+		last_row = {row.spare: row for row in self.spares}
+		for item, left in issued.items():
+			if left > 0 and item in last_row:
+				last_row[item].issued_qty += left
+
+	def set_costs(self):
+		def total(query):
+			return flt(frappe.db.sql(query, self.name)[0][0])
+
+		self.labour_cost = total("select sum(base_costing_amount) from `tabTimesheet Detail` where docstatus<2 and wr_repair_job=%s")
+		self.spares_cost = total("""select sum(case when ifnull(d.s_warehouse,'')!='' and ifnull(d.t_warehouse,'')='' then d.amount
+			when ifnull(d.t_warehouse,'')!='' and ifnull(d.s_warehouse,'')='' then -d.amount else 0 end)
+			from `tabStock Entry Detail` d where d.docstatus=1 and d.wr_repair_job=%s""")
+		self.other_cost = total("""select sum(d.base_net_amount) from `tabPurchase Invoice Item` d join `tabItem` i on i.name=d.item_code
+			where d.docstatus=1 and i.is_stock_item=0 and d.wr_repair_job=%s""")
+		self.total_cost = self.labour_cost + self.spares_cost + self.other_cost
+		self.profit = (flt(self.order_price) or flt(self.unit_price)) - self.total_cost
+
+	# ---- status
+
+	def set_status(self):
+		if self.sales_order and self.customer_decision == "Approved" and self.pending_extras():
+			self.customer_decision = "Pending"
+		self.status = self.get_status()
+
+	def get_status(self):
+		if self.status == "Cancelled":
+			return "Cancelled"
+		if self.delivery_note:
+			return "Delivered"
+		if self.customer_decision == "Declined":
+			return "Return Unrepaired"
+		if self.inspection_result == "Pending":
+			return "Inspection"
+		if self.customer_decision != "Approved":
+			return "Waiting for Customer"
+		open_tasks = [t for t in self.get_tasks() if t.status not in CLOSED_TASK]
+		if not open_tasks:
+			return "Ready"
+		if self.missing_spares():
+			return "Waiting for Spares"
+		return "Testing" if open_tasks[0].wr_stage == "Testing" else "Repair"
+
+	def missing_spares(self):
+		needed = {}
+		for row in self.spares:
+			needed[row.spare] = needed.get(row.spare, 0) + max(flt(row.qty), flt(row.used_qty)) - flt(row.issued_qty)
+		return [item for item, qty in needed.items() if qty > 0 and is_stock_item(item) and available_qty(item, self.name, self.company) < qty]
+
+	def customer_description(self, extras=None):
+		"""Printed under the item on quotations, orders, delivery notes and invoices."""
+		esc = frappe.utils.escape_html
+		title = _("{0} repair, serial {1}").format(esc(self.repair_type), esc(self.serial_no))
+		if extras:
+			title = _("Extra spares for {0}").format(title)
+		lines = [f"<div><strong>{esc(self.name)}: {title}</strong></div>"]
+		if self.item_code:
+			lines.append(f"<div>{_('Part no')} {esc(self.item_code)}</div>")
+		if not extras and self.customer_decision == "Declined":
+			lines.append(f"<div>{_('Returned unrepaired')}</div>")
+			return "".join(lines)
+		rows = extras or [d for d in self.spares if flt(d.qty) and (not d.is_extra or d.approved)]
+		if rows:
+			lines.append(f"<div>{_('Included spares:')}</div><ul>")
+			lines += [f"<li>{esc(d.spare_name or d.spare)} ({esc(d.spare)}) x {flt(d.qty):g}</li>" for d in rows]
+			lines.append("</ul>")
+		return "".join(lines)
+
+
+def refresh_job(name, exclude=None, **values):
+	if not name or not frappe.db.exists("Repair Job", name):
+		return
+	job = frappe.get_doc("Repair Job", name)
+	job.update(values)
+	job.flags.exclude_doc = exclude
+	job.flags.ignore_links = True
+	job.save(ignore_permissions=True)
+	return job
+
+
+def find_document(doctype, job, exclude, condition):
+	row = frappe.db.sql(
+		f"""select p.name from `tab{doctype} Item` c join `tab{doctype}` p on p.name=c.parent
+		where c.wr_repair_job=%s and p.name!=%s and {condition} order by p.creation desc limit 1""",
+		(job, exclude or ""),
+	)
+	return row[0][0] if row else None
+
+
+def not_returned(doctype):
+	return f"""not exists (select 1 from `tab{doctype}` r join `tab{doctype} Item` ri on ri.parent=r.name
+		where r.docstatus=1 and r.is_return=1 and r.return_against=p.name and ri.wr_repair_job=c.wr_repair_job)"""
+
+
+def issued_quantities(job, docstatus=(1,)):
+	"""Net quantity issued per spare. A material receipt against the job counts as a return."""
+	rows = frappe.db.sql(
+		"""select item_code, sum(case when ifnull(s_warehouse,'')!='' and ifnull(t_warehouse,'')='' then transfer_qty
+		when ifnull(t_warehouse,'')!='' and ifnull(s_warehouse,'')='' then -transfer_qty else 0 end)
+		from `tabStock Entry Detail` where wr_repair_job=%s and docstatus in %s group by item_code""",
+		(job, tuple(docstatus)),
+	)
+	return {item: flt(qty) for item, qty in rows}
+
+
+def is_stock_item(item):
+	return cint(frappe.get_cached_value("Item", item, "is_stock_item"))
+
+
+def stock_qty(item, company=None):
+	warehouse = frappe.db.get_single_value("Workshop Repair Settings", "spares_warehouse")
+	if warehouse:
+		return flt(frappe.db.get_value("Bin", {"item_code": item, "warehouse": warehouse}, "actual_qty"))
+	return flt(frappe.db.sql(
+		"select sum(b.actual_qty) from tabBin b join tabWarehouse w on w.name=b.warehouse where b.item_code=%s and (w.company=%s or %s is null)",
+		(item, company, company))[0][0])
+
+
+def reserved_qty(item):
+	"""Spares received on a purchase for a specific open job stay reserved for that job until issued."""
+	rows = frappe.db.sql(
+		"""select x.job, sum(x.qty) from (
+			select d.wr_repair_job as job, d.stock_qty as qty from `tabPurchase Receipt Item` d where d.docstatus=1 and d.item_code=%(item)s
+			union all
+			select d.wr_repair_job, d.stock_qty from `tabPurchase Invoice Item` d join `tabPurchase Invoice` p on p.name=d.parent
+			where d.docstatus=1 and p.update_stock=1 and d.item_code=%(item)s
+		) x join `tabRepair Job` j on j.name=x.job where j.status not in ('Delivered', 'Cancelled') group by x.job""",
+		{"item": item},
+	)
+	out = {}
+	for job, qty in rows:
+		left = flt(qty) - issued_quantities(job).get(item, 0)
+		if left > 0:
+			out[job] = left
+	return out
+
+
+def available_qty(item, job, company=None):
+	reserved = reserved_qty(item)
+	return reserved.get(job, 0) + max(stock_qty(item, company) - sum(reserved.values()), 0)
+
+
+def get_spare_price(item):
+	settings = frappe.get_cached_doc("Workshop Repair Settings")
+	price_list = settings.price_list or frappe.db.get_single_value("Selling Settings", "selling_price_list")
+	today = frappe.utils.today()
+	price = frappe.db.sql(
+		"""select price_list_rate from `tabItem Price` where item_code=%s and price_list=%s and selling=1 and ifnull(customer,'')=''
+		and (valid_from is null or valid_from<=%s) and (valid_upto is null or valid_upto>=%s) order by valid_from desc limit 1""",
+		(item, price_list, today, today),
+	)
+	if price:
+		return flt(price[0][0])
+	cost = flt(frappe.db.sql("select max(valuation_rate) from tabBin where item_code=%s and actual_qty>0", item)[0][0])
+	if not cost:
+		cost = flt(frappe.db.get_value("Item", item, "last_purchase_rate"))
+	return flt(cost * (1 + flt(settings.spares_markup) / 100), 2)
