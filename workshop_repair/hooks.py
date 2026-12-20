@@ -24,6 +24,7 @@ _sales = {
 }
 
 doc_events = {
+	"Item": {"validate": "workshop_repair.kits.validate_item"},
 	"Project": {"validate": "workshop_repair.events.project_validate"},
 	"Task": {"on_update": "workshop_repair.events.task_on_update"},
 	"Quotation": _sales,

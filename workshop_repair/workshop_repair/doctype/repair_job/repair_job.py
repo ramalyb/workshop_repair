@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, getdate
 
+from workshop_repair import kits
 from workshop_repair.details import FIELDS
 from workshop_repair.workshop_repair.doctype.workshop_material.workshop_material import refresh_material
 
@@ -138,17 +139,9 @@ class RepairJob(Document):
 		self.order_price = flt(frappe.db.get_value("Sales Order Item", {"parent": self.sales_order, "wr_repair_job": self.name}, "base_rate")) if self.sales_order else 0
 
 	def set_issued_qty(self):
-		issued = issued_quantities(self.name, docstatus=(1,))
-		for row in self.spares:
-			row.issued_qty = 0
-		for row in self.spares:
-			take = min(issued.get(row.spare, 0), max(flt(row.used_qty), flt(row.qty)))
-			row.issued_qty = take
-			issued[row.spare] = issued.get(row.spare, 0) - take
-		last_row = {row.spare: row for row in self.spares}
-		for item, left in issued.items():
-			if left > 0 and item in last_row:
-				last_row[item].issued_qty += left
+		done, _left = kits.allocate(self)
+		for i, row in enumerate(self.spares):
+			row.issued_qty = done.get(i, 0)
 
 	def set_costs(self):
 		def total(query):
@@ -189,10 +182,7 @@ class RepairJob(Document):
 		return "Testing" if open_tasks[0].wr_stage == "Testing" else "Repair"
 
 	def missing_spares(self):
-		needed = {}
-		for row in self.spares:
-			needed[row.spare] = needed.get(row.spare, 0) + max(flt(row.qty), flt(row.used_qty)) - flt(row.issued_qty)
-		return [item for item, qty in needed.items() if qty > 0 and is_stock_item(item) and available_qty(item, self.name, self.company) < qty]
+		return [item for item, qty in kits.needs(self, waiting=True).items() if available_qty(item, self.name, self.company) < qty]
 
 	def has_work(self):
 		"""True once anything happened that cancelling the receiving would lose."""
@@ -315,6 +305,9 @@ def get_spare_price(item):
 	)
 	if price:
 		return flt(price[0][0])
+	kind, contents = kits.kit_info(item)
+	if kind == kits.MADE:
+		return flt(sum(get_spare_price(spare) * qty for spare, _name, qty in contents), 2)
 	cost = flt(frappe.db.sql("select max(valuation_rate) from tabBin where item_code=%s and actual_qty>0", item)[0][0])
 	if not cost:
 		cost = flt(frappe.db.get_value("Item", item, "last_purchase_rate"))

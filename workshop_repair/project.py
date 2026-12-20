@@ -6,9 +6,9 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, getdate, today
 
+from workshop_repair import kits
 from workshop_repair.workshop_repair.doctype.repair_job.repair_job import (
 	is_stock_item,
-	issued_quantities,
 	refresh_job,
 	reserved_qty,
 	stock_qty,
@@ -215,16 +215,10 @@ def make_spares_issue(source_name, target_doc=None):
 	doc.update({"stock_entry_type": "Material Issue", "purpose": "Material Issue", "company": frappe.db.get_value("Project", project, "company"),
 		"project": project, "from_warehouse": settings.spares_warehouse})
 	for job in jobs:
-		taken = issued_quantities(job.name, docstatus=(0, 1))
-		used = {}
-		for row in job.spares:
-			used[row.spare] = used.get(row.spare, 0) + flt(row.used_qty)
-		for spare, qty in used.items():
-			qty -= taken.get(spare, 0)
-			if qty > 0 and is_stock_item(spare):
-				name, uom = frappe.get_cached_value("Item", spare, ["item_name", "stock_uom"])
-				doc.append("items", {"item_code": spare, "item_name": name, "s_warehouse": settings.spares_warehouse, "qty": qty, "transfer_qty": qty,
-					"uom": uom, "stock_uom": uom, "conversion_factor": 1, "project": project, "cost_center": settings.cost_center, "wr_repair_job": job.name})
+		for spare, qty in kits.needs(job, used_only=True, docstatus=(0, 1)).items():
+			name, uom = frappe.get_cached_value("Item", spare, ["item_name", "stock_uom"])
+			doc.append("items", {"item_code": spare, "item_name": name, "s_warehouse": settings.spares_warehouse, "qty": qty, "transfer_qty": qty,
+				"uom": uom, "stock_uom": uom, "conversion_factor": 1, "project": project, "cost_center": settings.cost_center, "wr_repair_job": job.name})
 	if not doc.items:
 		frappe.throw(_("All used spares are already issued from stock"))
 	return doc
@@ -239,12 +233,7 @@ def make_purchase_order(source_name, target_doc=None):
 	doc.update({"company": frappe.db.get_value("Project", source_name, "company"), "project": source_name, "schedule_date": today()})
 	free, reserved = {}, {}
 	for job in project_jobs(source_name, ["Waiting for Spares", "Repair", "Testing"]):
-		needed = {}
-		for row in job.spares:
-			needed[row.spare] = needed.get(row.spare, 0) + max(flt(row.qty), flt(row.used_qty)) - flt(row.issued_qty)
-		for spare, qty in needed.items():
-			if qty <= 0 or not is_stock_item(spare):
-				continue
+		for spare, qty in kits.needs(job).items():
 			if spare not in free:
 				reserved[spare] = reserved_qty(spare)
 				free[spare] = max(stock_qty(spare, doc.company) - sum(reserved[spare].values()), 0)
@@ -304,7 +293,7 @@ def approve_extras(job):
 	set_order_rate(job, flt(job.order_price) + sum(flt(d.amount) for d in extras))
 	job.reload()
 	for row in job.spares:
-		if row.is_extra:
+		if row.is_extra and flt(row.qty):
 			row.approved = 1
 	job.customer_decision = "Approved"
 	job.save(ignore_permissions=True)

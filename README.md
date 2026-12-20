@@ -38,6 +38,7 @@ Update the app on the bench and migrate the site (Frappe Cloud does both when yo
 2. **Repair Type.** Valve, Packing and Piston Rod are created with example tasks. Correct the tasks, then set the service item, labour charge and the charge for returning a material unrepaired. Each task has a stage: Inspection, Repair or Testing. Changes apply to new jobs only.
 3. **Workshop Repair Settings.** Check the project prefix. Set the **Customer Goods Warehouse** (create it in ERPNext first, separate from your own stock), the spares warehouse, price list, workshop cost center and the markup for spares without a price.
 4. **Spares.** On the valve's Item (e.g. `153643`) fill **Spares for Repair**, with type Standard or Occasional. For many valves use Data Import on Item.
+   **Kits:** on the kit's own Item tick **Is a Repair Kit** and list the spares inside. Choose *Stocked Kit* if you buy and stock it as one item, or *Made from Spares* if you put it together (that Item can be non-stock). Then add the kit to the valve or packing like any spare.
 5. **Compressor lists.** In Workshop Repair Settings use **Find Makes and Models in Items** to fill the dropdowns from your item descriptions. Stages 01 to 06 are created for you and can be edited in Workshop Stage.
 6. **People.** Give technicians the role `Workshop Technician` and supervisors `Workshop Supervisor`. Every technician needs an Employee record with **User ID** set. The store needs Stock User and Projects User. Supervisors and sales also need the normal ERPNext roles for the documents they create (Projects User, Sales User, Stock User, Purchase User, Accounts User).
 7. **Labour cost.** Add an Activity Cost per technician for the activity `Repair`.
@@ -68,6 +69,13 @@ All buttons open a draft. Nothing is submitted for you.
 ### Details from the item description
 
 Hoerbiger Material No, OEM Material No, Type, Stage, Compressor Make, Compressor Model, Compressor Serial No and Compressor Tag No are read from the part's Item description, written as `Label: value`. Missing details stay empty. To reuse details you typed on a Workshop Material, click **Save to Part No**: it adds the missing ones to the Item description for every new piece with that part number. It never changes what is already there, and it skips compressor serial and tag numbers. The user needs write access to Item (Item Manager role).
+
+### Kits and Pick Parts
+
+* **Pick Parts** on My Jobs and on the Repair Job lists every kit and spare linked to the part number. Before the quotation it sets what is needed. After the order it records what was used.
+* A kit is always used and charged as a whole. A kit made from spares is priced at its own price if it has one, otherwise at the total of its spares.
+* A part used but not quoted is recorded without changing the price. To charge for it use **More > Charge Unquoted Parts** on the Repair Job, then the extra quotation.
+* Parts left over from an opened kit can be received back with a Stock Entry (Material Receipt) that names the Repair Job on the row. The kit still counts as used and the job's cost goes down.
 
 ### When a material is rejected
 

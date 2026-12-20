@@ -25,7 +25,11 @@ def custom_fields():
 		"Item": [
 			{"fieldname": "wr_spares_section", "label": "Spares List", "fieldtype": "Section Break", "insert_after": "description", "collapsible": 1},
 			{"fieldname": "wr_spares", "label": "Spares for Repair", "fieldtype": "Table", "options": "Repair Item Spare", "insert_after": "wr_spares_section",
-				"description": "Standard spares are added to every new repair job for this part number. Occasional spares are offered when a material is rejected."},
+				"description": "Kits and spares for this part number. Standard ones are added to every new repair job. All of them are offered in Pick Parts."},
+			{"fieldname": "wr_is_kit", "label": "Is a Repair Kit", "fieldtype": "Check", "insert_after": "wr_spares"},
+			{"fieldname": "wr_kit_type", "label": "Kit Type", "fieldtype": "Select", "options": "Stocked Kit\nMade from Spares", "default": "Stocked Kit", "insert_after": "wr_is_kit", "depends_on": "wr_is_kit",
+				"description": "Stocked Kit: bought and stocked as one item. Made from Spares: using it takes the spares inside from stock."},
+			{"fieldname": "wr_kit_items", "label": "Spares in This Kit", "fieldtype": "Table", "options": "Repair Kit Item", "insert_after": "wr_kit_type", "depends_on": "wr_is_kit"},
 		],
 		"Project": [
 			{"fieldname": "wr_section", "label": "Repair Jobs", "fieldtype": "Section Break", "insert_after": "wr_tab" if tabs else "sales_order", "collapsible": 0, "depends_on": SHOWN},

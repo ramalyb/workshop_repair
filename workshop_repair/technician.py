@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, flt, get_datetime, getdate, now_datetime, today
 
+from workshop_repair import kits
 from workshop_repair.details import FIELDS
 from workshop_repair.workshop_repair.doctype.repair_job.repair_job import CLOSED_TASK, refresh_job
 
@@ -99,7 +100,8 @@ def job_detail(job):
 		"last_inspection_task": bool(current and current["stage"] == "Inspection" and len([t for t in tasks if t["stage"] == "Inspection" and not t["done"]]) == 1),
 		"can_work": bool(current and (doc.status in ("Repair", "Testing") or (doc.status == "Inspection" and current["stage"] == "Inspection"))),
 		"can_reject": doc.status in ("Repair", "Testing"),
-		"spares": [{"row": d.name, "spare": d.spare, "name": d.spare_name or d.spare, "qty": d.qty, "used": d.used_qty} for d in doc.spares],
+		"pick_mode": kits.pick_mode(doc),
+		"spares": [{"row": d.name, "kit": bool(kits.kit_info(d.spare)[0]), "spare": d.spare, "name": d.spare_name or d.spare, "qty": d.qty, "used": d.used_qty} for d in doc.spares],
 		"photos": frappe.get_all("File", {"attached_to_doctype": "Repair Job", "attached_to_name": doc.name}, pluck="file_url", order_by="creation desc", limit=12),
 		"employee": bool(me),
 	}
@@ -262,6 +264,8 @@ def set_used(job, row, qty):
 	qty = flt(qty)
 	if qty < 0 or qty > 9999:
 		frappe.throw(_("Check the quantity"))
+	if kits.kit_info(line.spare)[0] and qty != int(qty):
+		frappe.throw(_("{0} is a kit. Use the entire kit.").format(line.spare_name or line.spare))
 	if qty < flt(line.issued_qty):
 		frappe.throw(_("{0} are already issued from stock. Ask the store to receive the rest back.").format(f"{flt(line.issued_qty):g}"))
 	line.used_qty = qty

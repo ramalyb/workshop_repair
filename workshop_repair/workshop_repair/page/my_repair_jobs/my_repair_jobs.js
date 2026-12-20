@@ -122,11 +122,11 @@ class MyRepairJobs {
 		const spares = d.spares
 			.map((s) => {
 				const over = s.used > s.qty;
-				return `<div class="mj-line" style="min-height:66px"><span class="mj-grow"><strong>${h(s.name)}</strong><br><span class="${over ? "mj-over" : "mj-muted"}">${
-					over ? __("{0} more than quoted ({1})", [num(s.used - s.qty), num(s.qty)]) : __("Quoted {0}", [num(s.qty)])
+				return `<div class="mj-line" style="min-height:66px"><span class="mj-grow"><strong>${h(s.name)}</strong>${s.kit ? ` <span class="mj-muted">${__("kit")}</span>` : ""}<br><span class="${over ? "mj-over" : "mj-muted"}">${
+					over ? (s.qty ? __("{0} more than quoted ({1})", [num(s.used - s.qty), num(s.qty)]) : __("Not quoted")) : __("Quoted {0}", [num(s.qty)])
 				}</span></span>
-				<button class="mj-step" data-act="less" data-arg="${h(s.row)}" aria-label="${__("Use one less")}">&minus;</button><span class="mj-qty">${num(s.used)}</span>
-				<button class="mj-step" data-act="more" data-arg="${h(s.row)}" aria-label="${__("Use one more")}">+</button></div>`;
+				${d.pick_mode === "need" ? `<span class="mj-qty">${num(s.qty)}</span>` : `<button class="mj-step" data-act="less" data-arg="${h(s.row)}" aria-label="${__("Use one less")}">&minus;</button><span class="mj-qty">${num(s.used)}</span>
+				<button class="mj-step" data-act="more" data-arg="${h(s.row)}" aria-label="${__("Use one more")}">+</button>`}</div>`;
 			})
 			.join("");
 		this.body.html(`<button class="mj-back" data-act="back">&lsaquo; ${__("My jobs")}</button>
@@ -138,7 +138,8 @@ class MyRepairJobs {
 				<span class="mj-grow" style="font-weight:${t === cur ? 600 : 400}">${h(t.label)}</span><span class="mj-muted">${hours(t)}</span></div>`)
 				.join("")}</div>${actions}
 			${d.rejection_reason ? `<div class="mj-note">${__("Rejected")}: ${h(d.rejection_reason)}</div>` : ""}
-			${spares ? `<h2>${__("Spares used")}</h2><div class="mj-list">${spares}</div>` : ""}
+			${spares ? `<h2>${d.pick_mode === "need" ? __("Parts needed") : __("Parts used")}</h2><div class="mj-list">${spares}</div>` : ""}
+			${d.pick_mode ? `<div class="mj-pair"><button class="mj-btn" data-act="pick">${__("Pick parts")}</button></div>` : ""}
 			<div class="mj-pair"><button class="mj-btn" data-act="photo">${__("Add photo")}</button><button class="mj-btn" data-act="problem">${__("Report problem")}</button></div>
 			${d.can_reject ? `<div class="mj-pair"><button class="mj-btn" data-act="inspection" data-arg="reject">${__("Reject, needs major part")}</button></div>` : ""}
 			<div class="mj-photos">${d.photos.map((p) => `<a href="${h(p)}" target="_blank"><img src="${h(p)}" alt="${__("Job photo")}"></a>`).join("")}</div>`);
@@ -162,6 +163,9 @@ class MyRepairJobs {
 	}
 	finish() {
 		return this.act("finish", { task: this.d.current.name });
+	}
+	pick() {
+		workshop_repair.pick_parts(this.d.name, () => this.show());
 	}
 	less(row) {
 		return this.use(row, -1);

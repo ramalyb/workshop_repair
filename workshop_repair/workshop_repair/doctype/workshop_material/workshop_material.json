@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 15:00:00.000000",
+ "creation": "2026-12-20 16:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -24,6 +24,8 @@
   "compressor_model",
   "compressor_serial_no",
   "compressor_tag_no",
+  "s_parts",
+  "parts_html",
   "s1",
   "description",
   "photo"
@@ -161,6 +163,16 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "s_parts",
+   "fieldtype": "Section Break",
+   "label": "Related Parts"
+  },
+  {
+   "fieldname": "parts_html",
+   "fieldtype": "HTML",
+   "label": "Related Parts"
+  },
+  {
    "fieldname": "s1",
    "fieldtype": "Section Break",
    "label": "More"
@@ -184,7 +196,7 @@
    "group": "Repairs"
   }
  ],
- "modified": "2026-12-20 15:00:00.000000",
+ "modified": "2026-12-20 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Material",

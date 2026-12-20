@@ -11,6 +11,12 @@ frappe.ui.form.on("Workshop Material", {
 			if (frappe.model.can_write("Item")) frm.add_custom_button(__("Save to Part No"), () => save_to_part(frm));
 		}
 	},
+	after_save(frm) {
+		show_parts(frm);
+	},
+	onload_post_render(frm) {
+		show_parts(frm);
+	},
 	item_code(frm) {
 		if (frm.doc.item_code) fill(frm, false);
 	},
@@ -41,6 +47,24 @@ async function fill(frm, replace) {
 	if (replace) {
 		frappe.show_alert(Object.keys(changes).length ? { message: __("Details updated. Save to keep them."), indicator: "green" } : { message: __("Nothing to update"), indicator: "blue" });
 	}
+}
+
+async function show_parts(frm) {
+	const wrapper = frm.get_field("parts_html").$wrapper.empty();
+	if (frm.is_new()) return;
+	const name = frm.doc.name;
+	const { message } = await frappe.call("workshop_repair.kits.material_parts", { material: name });
+	if (frm.doc.name !== name) return;
+	const esc = frappe.utils.escape_html;
+	const num = (v) => String(flt(v, 3));
+	const rows = message.parts.map((p) => `<tr><td>${esc(p.spare)}</td><td>${esc(p.name)}${p.kit ? ` <span class="indicator-pill blue">${__("Kit")}</span>` : ""}${
+		p.contents.length ? `<div class="text-muted">${p.contents.map((c) => `${esc(c.name)} x ${num(c.qty)}`).join(", ")}</div>` : ""
+	}</td><td>${__(p.type)}</td><td class="text-right">${num(p.qty)}</td><td class="text-right">${p.stock == null ? "" : num(p.stock)}</td></tr>`);
+	const visits = message.visits.map((v) => `<tr><td><a href="${frappe.utils.get_form_link("Repair Job", v.name)}">${esc(v.name)}</a></td><td>${v.received_on ? frappe.datetime.str_to_user(v.received_on) : ""}</td>
+		<td>${__(v.status)}</td><td>${v.used.map(esc).join("<br>")}</td></tr>`);
+	wrapper.html(`${rows.length ? `<div style="overflow-x:auto"><table class="table table-bordered"><thead><tr><th>${__("Part No")}</th><th>${__("Kit or Spare")}</th><th>${__("Type")}</th><th class="text-right">${__("Usual Qty")}</th>
+		<th class="text-right">${__("In Stock")}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="text-muted">${__("No kits or spares are linked to this part number. Add them on the Item under Spares for Repair.")}</p>`}
+		${visits.length ? `<h5>${__("Parts used at each visit")}</h5><div style="overflow-x:auto"><table class="table table-bordered"><thead><tr><th>${__("Job")}</th><th>${__("Received")}</th><th>${__("Status")}</th><th>${__("Parts Used")}</th></tr></thead><tbody>${visits.join("")}</tbody></table></div>` : ""}`);
 }
 
 async function save_to_part(frm) {

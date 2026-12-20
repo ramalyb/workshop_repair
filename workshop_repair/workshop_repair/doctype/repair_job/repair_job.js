@@ -28,6 +28,19 @@ frappe.ui.form.on("Repair Job", {
 				).addClass("btn-primary");
 			}
 		}
+		const workshop = frappe.user.has_role(["Workshop Technician", "Workshop Supervisor", "System Manager"]);
+		if (workshop && d.status !== "Delivered" && d.status !== "Cancelled" && d.customer_decision !== "Declined") {
+			frm.add_custom_button(__("Pick Parts"), () => {
+				if (frm.is_dirty()) frappe.msgprint(__("Save your changes first"));
+				else workshop_repair.pick_parts(d.name, () => frm.reload_doc());
+			});
+		}
+		if (d.sales_order && can_decide && !closed && (d.spares || []).some((r) => r.is_extra && !r.approved && !flt(r.qty) && flt(r.used_qty))) {
+			frm.add_custom_button(__("Charge Unquoted Parts"), async () => {
+				await frappe.call({ method: "workshop_repair.kits.charge_unquoted", type: "POST", args: { job: d.name }, freeze: true });
+				frm.reload_doc();
+			}, __("More"));
+		}
 		if (can_decide && !closed) {
 			frm.add_custom_button(__("Customer Declined"), () =>
 				ask(

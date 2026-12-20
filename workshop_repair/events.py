@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
+from workshop_repair import kits
 from workshop_repair.workshop_repair.doctype.repair_job.repair_job import CLOSED_TASK, refresh_job
 
 
@@ -99,7 +100,7 @@ def one_job_once(doc, method=None):
 				row.description = frappe.get_doc("Repair Job", job).customer_description(delivery=True)
 			if status not in ("Ready", "Return Unrepaired", "Delivered"):
 				frappe.throw(_("Job {0} is not ready to deliver. Its status is {1}.").format(job, _(status)))
-			if doc.docstatus == 1 and frappe.db.sql("select 1 from `tabRepair Job Spare` s join tabItem i on i.name=s.spare where s.parent=%s and i.is_stock_item=1 and s.used_qty>s.issued_qty limit 1", job):
+			if doc.docstatus == 1 and kits.needs(frappe.get_doc("Repair Job", job), used_only=True):
 				frappe.msgprint(_("Job {0}: some used spares are not issued from stock yet").format(job), indicator="orange", title=_("Spares"))
 
 
