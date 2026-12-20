@@ -27,7 +27,7 @@ EMPTY = {"", "-", "--", "na", "n/a", "n.a", "n.a.", "nil", "none", "tbc", "tba"}
 
 
 def parse(description):
-	text = re.sub(r"(?i)<br\s*/?>|</(?:p|div|li|tr|h\d)>", "\n", description or "")
+	text = re.sub(r"(?i)<br\s*/?>|</?(?:p|div|li|tr|h\d)(?:\s[^>]*)?>", "\n", description or "")
 	text = re.sub(r"(?i)</t[dh]>", " ", text)
 	text = frappe.utils.cstr(strip_html(text))
 	for code, char in (("&nbsp;", " "), ("\xa0", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&#39;", "'")):
@@ -106,6 +106,64 @@ def compressor_options(item_code=None, txt=None, **kwargs):
 	frappe.has_permission("Workshop Material", "read", throw=True)
 	options = read_item(item_code)["compressors"] if item_code else []
 	return [{"value": o, "label": o} for o in options if (txt or "").lower() in o.lower()]
+
+
+# Compressor serial and tag numbers belong to one machine, so they are never copied to the part
+PART_LABELS = {
+	"hoerbiger_material_no": "Hoerbiger Material No", "oem_material_no": "OEM Material No", "valve_type": "Type", "stage": "Stage",
+	"compressor_make": "Compressor Make", "compressor_model": "Compressor Model",
+}
+
+
+def compare_with_item(material):
+	"""What the part's description lacks, and what it says differently."""
+	found = parse(frappe.db.get_value("Item", material.item_code, "description"))
+	same = lambda a, b: " ".join(str(a).lower().split()) == " ".join(str(b).lower().split())
+	missing = {f: material.get(f) for f in PART_LABELS if material.get(f) and not found.get(f)}
+	different = {f: {"item": found[f], "material": material.get(f)} for f in PART_LABELS if material.get(f) and found.get(f) and not same(found[f], material.get(f))}
+	return missing, different
+
+
+def add_lines(description, values):
+	"""Add "Label: value" lines at the end and leave the existing text as it is."""
+	description = (description or "").rstrip()
+	if description and not re.search(r"<\w", description):
+		description = "".join(f"<p>{line}</p>" for line in description.splitlines() if line.strip())
+	lines = "".join(f"<p>{PART_LABELS[f]}: {frappe.utils.escape_html(v)}</p>" for f, v in values.items())
+	if re.match(r'<div class="ql-editor', description) and description.endswith("</div>"):
+		return description[: -len("</div>")] + lines + "</div>"
+	return description + lines
+
+
+@frappe.whitelist()
+def preview_save_to_item(material):
+	doc = frappe.get_doc("Workshop Material", material)
+	doc.check_permission("read")
+	if not doc.item_code:
+		frappe.throw(_("Choose the Part No first"))
+	missing, different = compare_with_item(doc)
+	return {
+		"item_code": doc.item_code,
+		"add": [{"label": _(PART_LABELS[f]), "value": v} for f, v in missing.items()],
+		"different": [{"label": _(PART_LABELS[f]), **v} for f, v in different.items()],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_to_item(material):
+	"""Add details missing from the part's description, so the next pieces with this part number load them."""
+	doc = frappe.get_doc("Workshop Material", material)
+	doc.check_permission("read")
+	if not doc.item_code:
+		frappe.throw(_("Choose the Part No first"))
+	item = frappe.get_doc("Item", doc.item_code)
+	item.check_permission("write")
+	missing, _different = compare_with_item(doc)
+	if not missing:
+		return 0
+	item.description = add_lines(item.description, missing)
+	item.save()
+	return len(missing)
 
 
 @frappe.whitelist(methods=["POST"])

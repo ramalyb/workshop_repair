@@ -67,7 +67,7 @@ All buttons open a draft. Nothing is submitted for you.
 
 ### Details from the item description
 
-Hoerbiger Material No, OEM Material No, Type, Stage, Compressor Make, Compressor Model, Compressor Serial No and Compressor Tag No are read from the part's Item description, written as `Label: value`. Missing details stay empty.
+Hoerbiger Material No, OEM Material No, Type, Stage, Compressor Make, Compressor Model, Compressor Serial No and Compressor Tag No are read from the part's Item description, written as `Label: value`. Missing details stay empty. To reuse details you typed on a Workshop Material, click **Save to Part No**: it adds the missing ones to the Item description for every new piece with that part number. It never changes what is already there, and it skips compressor serial and tag numbers. The user needs write access to Item (Item Manager role).
 
 ### When a material is rejected
 
