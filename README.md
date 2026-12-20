@@ -3,11 +3,13 @@
 Adds workshop repair jobs to ERPNext Projects: one project per customer job, one repair job per material.
 
 ```
-Project  JOB25
- ├─ JOB25-01  Valve, serial A101   tasks · spares · price · delivery · invoice
- ├─ JOB25-02  Valve, serial A102
+Project  ASP-1234
+ ├─ 1234-01  Valve 153643   tasks · spares · price · delivery · invoice
+ ├─ 1234-02  Valve 153643
  └─ ...
 ```
+
+Repair features appear only on projects whose ID starts with the prefix in Workshop Repair Settings (`ASP`).
 
 Tested on ERPNext version 15 and version 16.
 
@@ -26,20 +28,26 @@ bench --site <site> migrate
 bench build --app workshop_repair && bench restart
 ```
 
+## Update from 0.1
+
+Update the app on the bench and migrate the site (Frappe Cloud does both when you deploy and update). Existing jobs keep their old numbers. Then do setup step 3 below: without a Customer Goods Warehouse, receiving cannot be submitted.
+
 ## Set up (once)
 
 1. **Service item.** Create a non-stock Item, for example `REP-VALVE`, for each repair type.
 2. **Repair Type.** Valve, Packing and Piston Rod are created with example tasks. Correct the tasks, then set the service item, labour charge and the charge for returning a material unrepaired. Each task has a stage: Inspection, Repair or Testing. Changes apply to new jobs only.
-3. **Workshop Repair Settings.** Set the spares warehouse, price list, workshop cost center and the markup for spares without a price.
+3. **Workshop Repair Settings.** Check the project prefix. Set the **Customer Goods Warehouse** (create it in ERPNext first, separate from your own stock), the spares warehouse, price list, workshop cost center and the markup for spares without a price.
 4. **Spares.** On the valve's Item (e.g. `153643`) fill **Spares for Repair**, with type Standard or Occasional. For many valves use Data Import on Item.
-5. **People.** Give technicians the role `Workshop Technician` and supervisors `Workshop Supervisor`. Every technician needs an Employee record with **User ID** set. Supervisors and sales also need the normal ERPNext roles for the documents they create (Projects User, Sales User, Stock User, Purchase User, Accounts User).
-6. **Labour cost.** Add an Activity Cost per technician for the activity `Repair`.
+5. **Compressor lists.** In Workshop Repair Settings use **Find Makes and Models in Items** to fill the dropdowns from your item descriptions. Stages 01 to 06 are created for you and can be edited in Workshop Stage.
+6. **People.** Give technicians the role `Workshop Technician` and supervisors `Workshop Supervisor`. Every technician needs an Employee record with **User ID** set. The store needs Stock User and Projects User. Supervisors and sales also need the normal ERPNext roles for the documents they create (Projects User, Sales User, Stock User, Purchase User, Accounts User).
+7. **Labour cost.** Add an Activity Cost per technician for the activity `Repair`.
 
 ## Daily use
 
 | Step | Who | Where |
 |---|---|---|
-| Create a project with a customer, then **Repair Jobs > Add Materials**, one serial per line | Supervisor | Project |
+| Create an ASP project with a customer | Supervisor | Project |
+| **Repair Jobs > Receive Materials**: add the pieces, pick the previous job number for returning ones, submit, then engrave the numbers shown | Store | Material Receiving |
 | Start, pause and finish tasks, record the inspection, spares used and photos | Technician | My Jobs (phone) |
 | **Repair Jobs > Quotation**: one line and one price per material, spares listed under it | Sales | Project |
 | Submit the Sales Order made from the quotation: the jobs are approved | Sales | Quotation |
@@ -48,6 +56,18 @@ bench build --app workshop_repair && bench restart
 | **Repair Jobs > Deliver Ready Jobs / Invoice Delivered Jobs** | Sales or accounts | Project |
 
 All buttons open a draft. Nothing is submitted for you.
+
+### Receiving
+
+* Submitting gives each piece its number (1234-01, 1234-02, ...), creates the repair jobs, and puts the pieces in the Customer Goods Warehouse at zero value. Later receivings for the same project continue the numbering.
+* Stock uses one item per repair type, for example `Customer Valve`, created on first use. If serial numbers are active in Stock Settings, the engraved number is the serial number. The report **Customer Goods in Workshop** lists every piece in both cases.
+* A returning piece gets a new number. Pick the old one in **Previous Job No** so the history stays on one Workshop Material. For a piece repaired before this system, type the old number in the row's **Old Number**.
+* To correct a mistake, cancel and amend before any work starts. The engraved numbers are kept.
+* Submitting the Delivery Note takes the pieces out of the warehouse. Cancelling or returning it puts them back.
+
+### Details from the item description
+
+Hoerbiger Material No, OEM Material No, Type, Stage, Compressor Make, Compressor Model, Compressor Serial No and Compressor Tag No are read from the part's Item description, written as `Label: value`. Missing details stay empty.
 
 ### When a material is rejected
 
@@ -64,7 +84,8 @@ All buttons open a draft. Nothing is submitted for you.
 * Technicians do not see prices.
 * Working time goes to draft Timesheets, one per technician per day, for a supervisor to submit.
 * A job can be on one active delivery note only, and only when it is ready.
-* Job numbers: type your own on the project (e.g. `JOB25`), or leave it empty to number automatically. It is fixed once materials are added.
+* Job numbers come from the project ID: ASP-1234 gives 1234-01 and so on.
+* A job cannot start without receiving, and a piece cannot be received twice while it is still in the workshop.
 
 ## Notes
 

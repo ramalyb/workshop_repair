@@ -9,6 +9,12 @@ frappe.pages["my-repair-jobs"].on_page_show = function (wrapper) {
 const API = "workshop_repair.technician.";
 const h = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const num = (v) => String(flt(v, 3));
+const piece = (j) => [j.repair_type, j.item_code, j.valve_type && `${__("type")} ${j.valve_type}`, j.stage && `${__("stage")} ${j.stage}`].filter(Boolean).join(", ");
+const more = (d) => {
+	const c = d.details;
+	const machine = [c.compressor_make, c.compressor_model, c.compressor_tag_no].filter(Boolean).join(", ");
+	return (machine ? `<br>${h(machine)}` : "") + (d.previous_job_no ? `<br>${__("Previous job no")}: <strong>${h(d.previous_job_no)}</strong>` : "");
+};
 
 class MyRepairJobs {
 	constructor(page) {
@@ -61,7 +67,7 @@ class MyRepairJobs {
 		const due = (j) => (j.due_date ? `${j.due_date < d.date ? __("Late, due") : __("Due")} ${frappe.datetime.str_to_user(j.due_date)}` : "");
 		const card = (j) => `<button class="mj-card ${j.running ? "now" : ""}" data-act="open" data-arg="${h(j.name)}">
 			<span class="mj-row"><span class="mj-no">${h(j.name)}</span><span class="${j.running ? "mj-working" : "mj-muted"}">${j.running ? __("Working now") : due(j)}</span></span>
-			<span class="mj-task">${h(j.waiting ? __(j.status) : j.task)}</span><span class="mj-muted">${h(j.repair_type)}, ${__("serial")} ${h(j.serial_no)}</span></button>`;
+			<span class="mj-task">${h(j.waiting ? __(j.status) : j.task)}</span><span class="mj-muted">${h(piece(j))}</span></button>`;
 		const now = d.jobs.filter((j) => j.running), next = d.jobs.filter((j) => !j.running && !j.waiting), waiting = d.jobs.filter((j) => j.waiting);
 		this.body.html(`<p class="mj-hello">${h(d.employee)}, ${frappe.datetime.str_to_user(d.date)}</p>
 			<button class="mj-btn primary" data-act="scan">${__("Scan material tag")}</button><div style="height:14px"></div>
@@ -78,7 +84,7 @@ class MyRepairJobs {
 		};
 		const dialog = new frappe.ui.Dialog({
 			title: __("Find a job"),
-			fields: [{ fieldname: "code", label: __("Job number, serial or tag"), fieldtype: "Data", reqd: 1 }],
+			fields: [{ fieldname: "code", label: __("Engraved job number, new or old"), fieldtype: "Data", reqd: 1 }],
 			primary_action_label: __("Open"),
 			primary_action: ({ code }) => {
 				dialog.hide();
@@ -125,7 +131,7 @@ class MyRepairJobs {
 			.join("");
 		this.body.html(`<button class="mj-back" data-act="back">&lsaquo; ${__("My jobs")}</button>
 			<div class="mj-row"><span class="mj-no big">${h(d.name)}</span><span class="mj-muted">${d.due_date ? __("Due {0}", [frappe.datetime.str_to_user(d.due_date)]) : ""}</span></div>
-			<p style="margin:10px 0 14px">${h(d.repair_type)}, ${__("serial")} ${h(d.serial_no)}${d.item_code ? `, ${__("part")} ${h(d.item_code)}` : ""}<br>
+			<p style="margin:10px 0 14px">${h(piece({ ...d, ...d.details }))}${more(d)}<br>
 			<span class="mj-muted">${d.previous_repairs ? __("Repaired {0} times before", [d.previous_repairs]) : __("First repair on record")}</span></p>
 			<div class="mj-list">${d.tasks
 				.map((t) => `<div class="mj-line"><span class="mj-dot ${t.done ? "done" : t === cur ? "cur" : ""}" aria-hidden="true">${t.done ? "&#10003;" : ""}</span>
@@ -205,7 +211,7 @@ class MyRepairJobs {
 		const left = d.occasional.filter((o) => !s.spares.some((x) => x.spare === o.spare));
 		this.body.html(`<button class="mj-back" data-act="show">&lsaquo; ${h(d.name)}</button>
 			<div class="mj-row"><span class="mj-no big">${h(d.name)}</span><strong>${__("Inspection")}</strong></div>
-			<p style="margin:10px 0 0">${h(d.repair_type)}, ${__("serial")} ${h(d.serial_no)}</p>
+			<p style="margin:10px 0 0">${h(piece({ ...d, ...d.details }))}</p>
 			${s.late ? "" : `<h2>${__("Result")}</h2><div class="mj-pair" style="margin-top:0">${pick("Repairable")}${pick("Rejected")}</div>`}
 			${rejected ? `<h2><label for="mj-reason" style="margin:0;font-weight:600">${__("Reason")}</label></h2><textarea id="mj-reason">${h(s.reason)}</textarea>
 				<h2>${__("Occasional spares needed")}</h2><div class="mj-list">

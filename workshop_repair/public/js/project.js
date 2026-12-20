@@ -5,8 +5,9 @@ frappe.ui.form.on("Project", {
 			return;
 		}
 		if (!frappe.model.can_read("Repair Job")) return;
-		if (frappe.model.can_create("Repair Job")) {
-			frm.add_custom_button(__("Add Materials"), () => add_materials(frm), __("Repair Jobs"));
+		if (!frm.doc.wr_job_no && !workshop_repair.is_repair_project(frm.doc.name)) return;
+		if (frappe.model.can_create("Material Receiving")) {
+			frm.add_custom_button(__("Receive Materials"), () => frappe.new_doc("Material Receiving", { project: frm.doc.name }), __("Repair Jobs"));
 		}
 		load_jobs(frm);
 	},
@@ -31,7 +32,7 @@ async function load_jobs(frm) {
 	const { jobs, show_price, currency } = message;
 	const wrapper = frm.get_field("wr_jobs_html").$wrapper.empty();
 	if (!jobs.length) {
-		wrapper.html(`<p class="text-muted">${__("No materials yet. Use Repair Jobs > Add Materials.")}</p>`);
+		wrapper.html(`<p class="text-muted">${__("No materials yet. Use Repair Jobs > Receive Materials.")}</p>`);
 		return;
 	}
 	const esc = frappe.utils.escape_html;
@@ -50,7 +51,8 @@ async function load_jobs(frm) {
 		.map(
 			(j) => `<tr>
 			<td style="white-space:nowrap">${link("Repair Job", j.name)}</td>
-			<td>${esc(j.serial_no || "")}</td>
+			<td>${esc([j.item_code, j.valve_type && `${__("Type")} ${j.valve_type}`, j.stage && `${__("Stage")} ${j.stage}`, j.compressor_tag_no].filter(Boolean).join(", "))}</td>
+			<td style="white-space:nowrap">${j.previous_is_job ? link("Repair Job", j.previous_job_no) : esc(j.previous_job_no || "")}</td>
 			<td style="white-space:nowrap"><span class="indicator-pill ${COLORS[j.status] || "gray"}">${__(j.status)}</span></td>
 			<td>${esc(j.technician_name || "")}</td>
 			<td style="white-space:nowrap">${j.spares.map(esc).join("<br>")}</td>
@@ -60,8 +62,8 @@ async function load_jobs(frm) {
 		)
 		.join("");
 	wrapper.html(`<p>${facts.join(" &nbsp;·&nbsp; ")}</p>
-		<div style="overflow-x:auto"><table class="table table-bordered" style="min-width:760px"><thead><tr>
-		<th>${__("Job")}</th><th>${__("Serial / Tag")}</th><th>${__("Status")}</th><th>${__("Technician")}</th><th>${__("Spares")}</th>
+		<div style="overflow-x:auto"><table class="table table-bordered" style="min-width:860px"><thead><tr>
+		<th>${__("Job")}</th><th>${__("Material")}</th><th>${__("Previous Job")}</th><th>${__("Status")}</th><th>${__("Technician")}</th><th>${__("Spares")}</th>
 		${show_price ? `<th class="text-right">${__("Unit Price")}</th>` : ""}<th>${__("Delivery")}</th><th>${__("Invoice")}</th>
 		</tr></thead><tbody>${rows}</tbody></table></div>`);
 
@@ -87,42 +89,4 @@ async function load_jobs(frm) {
 			__("Repair Jobs")
 		);
 	}
-}
-
-function add_materials(frm) {
-	if (!frm.doc.customer) {
-		frappe.msgprint(__("Set the customer on the project first"));
-		return;
-	}
-	if (frm.is_dirty()) {
-		frappe.msgprint(__("Save the project first"));
-		return;
-	}
-	const dialog = new frappe.ui.Dialog({
-		title: __("Add Materials"),
-		fields: [
-			{ fieldname: "repair_type", label: __("Repair Type"), fieldtype: "Link", options: "Repair Type", reqd: 1 },
-			{ fieldname: "item_code", label: __("Part No"), fieldtype: "Link", options: "Item", description: __("Fills the standard spares, e.g. 153643") },
-			{ fieldname: "col", fieldtype: "Column Break" },
-			{ fieldname: "due_date", label: __("Due Date"), fieldtype: "Date" },
-			{ fieldname: "technician", label: __("Technician"), fieldtype: "Link", options: "Employee", ignore_user_permissions: 1 },
-			{ fieldname: "sec", fieldtype: "Section Break" },
-			{ fieldname: "serials", label: __("Serial or Tag Numbers"), fieldtype: "Small Text", description: __("One per line. Each line becomes one job.") },
-			{ fieldname: "untagged", label: __("Materials without a serial"), fieldtype: "Int", default: 0, description: __("Their job number is used as the tag.") },
-		],
-		primary_action_label: __("Create Jobs"),
-		async primary_action(values) {
-			const { message } = await frappe.call({
-				method: "workshop_repair.project.add_materials",
-				args: { project: frm.doc.name, ...values },
-				freeze: true,
-				freeze_message: __("Creating jobs..."),
-			});
-			if (!message) return;
-			dialog.hide();
-			frappe.show_alert({ message: __("{0} jobs created", [message.length]), indicator: "green" });
-			frm.reload_doc();
-		},
-	});
-	dialog.show();
 }

@@ -1,12 +1,13 @@
 {
  "actions": [],
- "creation": "2026-12-18 21:00:00.000000",
+ "creation": "2026-12-20 14:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "job_prefix",
+  "project_prefix",
   "default_company",
   "spares_warehouse",
+  "customer_goods_warehouse",
   "cost_center",
   "c1",
   "price_list",
@@ -15,11 +16,11 @@
  ],
  "fields": [
   {
-   "fieldname": "job_prefix",
+   "fieldname": "project_prefix",
    "fieldtype": "Data",
-   "label": "Job Number Prefix",
-   "default": "JOB",
-   "description": "Projects get JOB01, JOB02 and so on. You can type your own number on the project instead."
+   "label": "Repair Project Prefix",
+   "default": "ASP",
+   "description": "Repair features appear only on projects whose ID starts with this. ASP-1234 gives jobs 1234-01, 1234-02 and so on. Leave empty to use every project."
   },
   {
    "fieldname": "default_company",
@@ -33,6 +34,13 @@
    "label": "Spares Warehouse",
    "options": "Warehouse",
    "description": "Spares are checked and issued here."
+  },
+  {
+   "fieldname": "customer_goods_warehouse",
+   "fieldtype": "Link",
+   "label": "Customer Goods Warehouse",
+   "options": "Warehouse",
+   "description": "Received customer materials are kept here at zero value until they are delivered back."
   },
   {
    "fieldname": "cost_center",
@@ -65,7 +73,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 21:00:00.000000",
+ "modified": "2026-12-20 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Repair Settings",

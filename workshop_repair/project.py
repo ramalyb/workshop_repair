@@ -4,8 +4,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.model.naming import getseries
-from frappe.utils import cint, flt, getdate, today
+from frappe.utils import cint, cstr, flt, getdate, today
 
 from workshop_repair.workshop_repair.doctype.repair_job.repair_job import (
 	is_stock_item,
@@ -16,59 +15,35 @@ from workshop_repair.workshop_repair.doctype.repair_job.repair_job import (
 )
 
 
+def project_prefix():
+	return (frappe.db.get_single_value("Workshop Repair Settings", "project_prefix") or "").strip()
+
+
+def is_repair_project(project):
+	return cstr(project).upper().startswith(project_prefix().upper())
+
+
+def check_repair_project(project):
+	if not is_repair_project(project):
+		frappe.throw(_("Repair jobs are only for projects that start with {0}. {1} does not.").format(project_prefix(), project))
+
+
 def ensure_job_no(project):
+	"""ASP-1234 gives 1234. The number is fixed once the first material is received."""
 	job_no = frappe.db.get_value("Project", project, "wr_job_no", for_update=True)
 	if job_no:
 		return job_no
-	prefix = frappe.db.get_single_value("Workshop Repair Settings", "job_prefix") or "JOB"
-	while True:
-		job_no = prefix + getseries(f"wr-{prefix}-", 2)
-		if not frappe.db.exists("Project", {"wr_job_no": job_no}):
-			break
+	check_repair_project(project)
+	job_no = cstr(project)[len(project_prefix()):].lstrip("-_/ ") or project
+	other = frappe.db.get_value("Project", {"wr_job_no": job_no, "name": ["!=", project]})
+	if other:
+		frappe.throw(_("Job number {0} is already used by project {1}").format(job_no, other))
 	frappe.db.set_value("Project", project, "wr_job_no", job_no)
 	return job_no
 
 
-@frappe.whitelist()
-def add_materials(project, repair_type, item_code=None, serials=None, untagged=0, due_date=None, technician=None):
-	frappe.has_permission("Repair Job", "create", throw=True)
-	project_doc = frappe.get_doc("Project", project)
-	project_doc.check_permission("write")
-	if not project_doc.customer:
-		frappe.throw(_("Set the customer on the project first"))
-
-	serials = [s.strip() for s in (serials or "").splitlines() if s.strip()]
-	repeated = sorted({s for s in serials if serials.count(s) > 1})
-	if repeated:
-		frappe.throw(_("Entered twice: {0}").format(", ".join(repeated)))
-	untagged = cint(untagged)
-	if not serials and untagged < 1:
-		frappe.throw(_("Enter the serial numbers, or how many have no serial"))
-	if len(serials) + untagged > 100:
-		frappe.throw(_("Add at most 100 materials at a time"))
-
-	job_no = ensure_job_no(project)
-	last = cint(frappe.db.sql("select max(job_index) from `tabRepair Job` where project=%s", project)[0][0])
-	first_untagged = last + len(serials) + 1
-	serials += [f"{job_no}-{first_untagged + i:02d}" for i in range(untagged)]
-
-	names = []
-	for serial in serials:
-		key = {"serial_no": serial, "customer": project_doc.customer, "repair_type": repair_type}
-		material = frappe.db.exists("Workshop Material", key)
-		if not material:
-			material = frappe.get_doc({"doctype": "Workshop Material", "item_code": item_code, **key}).insert().name
-		elif item_code and frappe.db.get_value("Workshop Material", material, "item_code") != item_code:
-			old = frappe.db.get_value("Workshop Material", material, "item_code")
-			if old:
-				frappe.throw(_("{0} is recorded with part no {1}, not {2}").format(serial, old, item_code))
-			frappe.db.set_value("Workshop Material", material, "item_code", item_code)
-			frappe.clear_document_cache("Workshop Material", material)
-		names.append(frappe.get_doc({
-			"doctype": "Repair Job", "project": project, "material": material,
-			"due_date": due_date or None, "technician": technician or None,
-		}).insert().name)
-	return names
+def next_index(project):
+	return cint(frappe.db.sql("select max(job_index) from `tabRepair Job` where project=%s", project)[0][0]) + 1
 
 
 @frappe.whitelist()
@@ -77,7 +52,7 @@ def get_jobs(project):
 	# get_list applies user permissions; prices are hidden below for roles without access to them
 	jobs = frappe.get_list(
 		"Repair Job", filters={"project": project}, order_by="job_index", limit_page_length=0,
-		fields=["name", "serial_no", "repair_type", "item_code", "status", "due_date", "technician_name", "unit_price", "order_price",
+		fields=["name", "previous_job_no", "valve_type", "stage", "compressor_tag_no", "repair_type", "item_code", "status", "due_date", "technician_name", "unit_price", "order_price",
 			"customer_decision", "quotation", "sales_order", "delivery_note", "sales_invoice", "profit"],
 	)
 	spares = {}
@@ -87,6 +62,7 @@ def get_jobs(project):
 	show_price = can_see_prices()
 	for job in jobs:
 		job.spares = spares.get(job.name, [])
+		job.previous_is_job = bool(job.previous_job_no and frappe.db.exists("Repair Job", job.previous_job_no))
 		job.price = job.order_price if job.sales_order else job.unit_price
 		if not show_price:
 			job.price = job.unit_price = job.order_price = job.profit = None
@@ -359,6 +335,8 @@ def cancel_job(job):
 	job.check_permission("delete")
 	if job.sales_order or job.delivery_note:
 		frappe.throw(_("Cancel the linked sales documents first"))
+	if job.receiving:
+		frappe.throw(_("The piece is in the Customer Goods Warehouse. Use Customer Declined to return it, or cancel {0}.").format(job.receiving))
 	for task in job.get_tasks():
 		if task.status not in ("Completed", "Cancelled"):
 			doc = frappe.get_doc("Task", task.name)
@@ -376,7 +354,7 @@ def get_board(project=None):
 	if project:
 		filters["project"] = project
 	jobs = frappe.get_list("Repair Job", filters=filters, order_by="due_date asc, name asc", limit_page_length=0,
-		fields=["name", "project", "customer", "serial_no", "repair_type", "status", "technician_name", "due_date", "extra_quotation", "quotation", "inspection_result"])
+		fields=["name", "project", "customer", "item_code", "valve_type", "stage", "compressor_tag_no", "repair_type", "status", "technician_name", "due_date", "extra_quotation", "quotation", "inspection_result"])
 	return {"jobs": jobs, "today": today()}
 
 

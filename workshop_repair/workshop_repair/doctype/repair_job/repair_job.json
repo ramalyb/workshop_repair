@@ -1,13 +1,13 @@
 {
  "actions": [],
- "creation": "2026-12-18 21:00:00.000000",
+ "creation": "2026-12-20 14:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "project",
   "customer",
   "material",
-  "serial_no",
+  "previous_job_no",
   "repair_type",
   "item_code",
   "c1",
@@ -17,6 +17,22 @@
   "due_date",
   "job_index",
   "company",
+  "s_det",
+  "hoerbiger_material_no",
+  "oem_material_no",
+  "valve_type",
+  "stage",
+  "c_det",
+  "compressor_make",
+  "compressor_model",
+  "compressor_serial_no",
+  "compressor_tag_no",
+  "s_recv",
+  "receiving",
+  "received_on",
+  "c_rec",
+  "goods_warehouse",
+  "goods_item",
   "s_tasks",
   "tasks_html",
   "s_insp",
@@ -80,12 +96,10 @@
    "set_only_once": 1
   },
   {
-   "fieldname": "serial_no",
+   "fieldname": "previous_job_no",
    "fieldtype": "Data",
-   "label": "Serial / Tag No",
-   "fetch_from": "material.serial_no",
-   "read_only": 1,
-   "in_list_view": 1
+   "label": "Previous Job No",
+   "read_only": 1
   },
   {
    "fieldname": "repair_type",
@@ -93,8 +107,9 @@
    "label": "Repair Type",
    "options": "Repair Type",
    "fetch_from": "material.repair_type",
+   "in_standard_filter": 1,
    "read_only": 1,
-   "in_standard_filter": 1
+   "in_list_view": 1
   },
   {
    "fieldname": "item_code",
@@ -153,6 +168,107 @@
    "label": "Company",
    "options": "Company",
    "fetch_from": "project.company",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "s_det",
+   "fieldtype": "Section Break",
+   "label": "Details",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "hoerbiger_material_no",
+   "fieldtype": "Data",
+   "label": "Hoerbiger Material No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "oem_material_no",
+   "fieldtype": "Data",
+   "label": "OEM Material No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "valve_type",
+   "fieldtype": "Data",
+   "label": "Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Link",
+   "label": "Stage",
+   "options": "Workshop Stage",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "c_det",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "compressor_make",
+   "fieldtype": "Link",
+   "label": "Compressor Make",
+   "options": "Compressor Make",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "compressor_model",
+   "fieldtype": "Link",
+   "label": "Compressor Model",
+   "options": "Compressor Model",
+   "read_only": 1
+  },
+  {
+   "fieldname": "compressor_serial_no",
+   "fieldtype": "Data",
+   "label": "Compressor Serial No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "compressor_tag_no",
+   "fieldtype": "Data",
+   "label": "Compressor Tag No",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "s_recv",
+   "fieldtype": "Section Break",
+   "label": "Receiving"
+  },
+  {
+   "fieldname": "receiving",
+   "fieldtype": "Link",
+   "label": "Material Receiving",
+   "options": "Material Receiving",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Date",
+   "label": "Received On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "c_rec",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "goods_warehouse",
+   "fieldtype": "Link",
+   "label": "Customer Goods Warehouse",
+   "options": "Warehouse",
+   "read_only": 1
+  },
+  {
+   "fieldname": "goods_item",
+   "fieldtype": "Link",
+   "label": "Customer Goods Item",
+   "options": "Item",
    "hidden": 1,
    "read_only": 1
   },
@@ -359,7 +475,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 21:00:00.000000",
+ "modified": "2026-12-20 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Repair Job",
@@ -436,6 +552,16 @@
    "share": 1
   },
   {
+   "role": "Stock User",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
    "role": "Workshop Technician",
    "permlevel": 0,
    "read": 1,
@@ -478,5 +604,6 @@
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
- "search_fields": "serial_no,customer,status"
+ "search_fields": "customer,item_code,status,previous_job_no",
+ "in_create": 1
 }

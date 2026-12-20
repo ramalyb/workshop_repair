@@ -42,7 +42,7 @@ frappe.ui.form.on("Repair Job", {
 		if (d.status !== "Cancelled" && frappe.model.can_create("Stock Entry") && (d.spares || []).some((r) => flt(r.used_qty) > flt(r.issued_qty))) {
 			frm.add_custom_button(__("Issue Used Spares"), () => void frappe.model.open_mapped_doc({ method: "workshop_repair.project.make_spares_issue", frm }), __("More"));
 		}
-		if (!closed && !d.sales_order && frappe.model.can_delete("Repair Job")) {
+		if (!closed && !d.sales_order && !d.receiving && frappe.model.can_delete("Repair Job")) {
 			frm.add_custom_button(__("Cancel Job"), () => ask(frm, "cancel_job", __("Cancel {0} and its open tasks?", [d.name])), __("More"));
 		}
 		if (frappe.user.has_role(["Workshop Technician", "Workshop Supervisor", "System Manager"]) && !closed) {

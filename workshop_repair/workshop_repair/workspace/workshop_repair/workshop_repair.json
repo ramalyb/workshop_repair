@@ -1,7 +1,7 @@
 {
  "charts": [],
- "content": "[{\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Workshop Board\", \"col\": 3}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"My Jobs\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Repair Jobs\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Projects\", \"col\": 3}}, {\"id\": \"s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Materials\", \"col\": 3}}, {\"id\": \"s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Profit per Job\", \"col\": 3}}, {\"id\": \"s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Repair Types\", \"col\": 3}}, {\"id\": \"s7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Settings\", \"col\": 3}}]",
- "creation": "2026-12-18 21:00:00.000000",
+ "content": "[{\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Receive Materials\", \"col\": 3}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Workshop Board\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"My Jobs\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Repair Jobs\", \"col\": 3}}, {\"id\": \"s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Projects\", \"col\": 3}}, {\"id\": \"s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Materials\", \"col\": 3}}, {\"id\": \"s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Profit per Job\", \"col\": 3}}, {\"id\": \"s7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Customer Goods\", \"col\": 3}}, {\"id\": \"s8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Repair Types\", \"col\": 3}}, {\"id\": \"s9\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Settings\", \"col\": 3}}]",
+ "creation": "2026-12-20 14:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
@@ -12,7 +12,7 @@
  "is_hidden": 0,
  "label": "Workshop Repair",
  "links": [],
- "modified": "2026-12-18 21:00:00.000000",
+ "modified": "2026-12-20 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Repair",
@@ -24,6 +24,13 @@
  "roles": [],
  "sequence_id": 20.0,
  "shortcuts": [
+  {
+   "label": "Receive Materials",
+   "type": "DocType",
+   "link_to": "Material Receiving",
+   "color": "Grey",
+   "doc_view": "List"
+  },
   {
    "label": "Workshop Board",
    "type": "Page",
@@ -61,6 +68,12 @@
    "label": "Profit per Job",
    "type": "Report",
    "link_to": "Repair Job Profitability",
+   "color": "Grey"
+  },
+  {
+   "label": "Customer Goods",
+   "type": "Report",
+   "link_to": "Customer Goods in Workshop",
    "color": "Grey"
   },
   {

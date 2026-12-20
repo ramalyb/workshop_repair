@@ -1,10 +1,11 @@
 {
  "actions": [],
- "creation": "2026-12-18 21:00:00.000000",
+ "creation": "2026-12-20 14:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "serial_no",
+  "engraved_job_no",
+  "previous_job_no",
   "customer",
   "repair_type",
   "item_code",
@@ -12,18 +13,38 @@
   "status",
   "repair_count",
   "last_repair_job",
+  "engraving_history",
+  "s_det",
+  "hoerbiger_material_no",
+  "oem_material_no",
+  "valve_type",
+  "stage",
+  "c_det",
+  "compressor_make",
+  "compressor_model",
+  "compressor_serial_no",
+  "compressor_tag_no",
   "s1",
   "description",
   "photo"
  ],
  "fields": [
   {
-   "fieldname": "serial_no",
+   "fieldname": "engraved_job_no",
    "fieldtype": "Data",
-   "label": "Serial / Tag No",
-   "reqd": 1,
+   "label": "Engraved Job No",
    "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "The number on the piece now. Set by Material Receiving.",
+   "read_only": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "previous_job_no",
+   "fieldtype": "Data",
+   "label": "Previous Job No",
+   "description": "Engraved at the repair before this one.",
+   "read_only": 1
   },
   {
    "fieldname": "customer",
@@ -48,7 +69,8 @@
    "fieldtype": "Link",
    "label": "Part No",
    "options": "Item",
-   "description": "Model part number, e.g. 153643. Its Spares List fills new repair jobs."
+   "description": "Fills the details below from the item description, and the standard spares on new jobs.",
+   "in_list_view": 1
   },
   {
    "fieldname": "c1",
@@ -58,8 +80,8 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Returned\nIn Workshop\nRejected",
-   "default": "Returned",
+   "options": "Not Received\nReceived\nIn Workshop\nReturned\nRejected",
+   "default": "Not Received",
    "read_only": 1,
    "in_list_view": 1
   },
@@ -78,13 +100,75 @@
    "read_only": 1
   },
   {
+   "fieldname": "engraving_history",
+   "fieldtype": "Small Text",
+   "label": "All Engraved Numbers",
+   "read_only": 1
+  },
+  {
+   "fieldname": "s_det",
+   "fieldtype": "Section Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "hoerbiger_material_no",
+   "fieldtype": "Data",
+   "label": "Hoerbiger Material No"
+  },
+  {
+   "fieldname": "oem_material_no",
+   "fieldtype": "Data",
+   "label": "OEM Material No"
+  },
+  {
+   "fieldname": "valve_type",
+   "fieldtype": "Data",
+   "label": "Type"
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Link",
+   "label": "Stage",
+   "options": "Workshop Stage",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "c_det",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "compressor_make",
+   "fieldtype": "Link",
+   "label": "Compressor Make",
+   "options": "Compressor Make",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "compressor_model",
+   "fieldtype": "Link",
+   "label": "Compressor Model",
+   "options": "Compressor Model"
+  },
+  {
+   "fieldname": "compressor_serial_no",
+   "fieldtype": "Data",
+   "label": "Compressor Serial No"
+  },
+  {
+   "fieldname": "compressor_tag_no",
+   "fieldtype": "Data",
+   "label": "Compressor Tag No",
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "s1",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "More"
   },
   {
    "fieldname": "description",
    "fieldtype": "Small Text",
-   "label": "Description"
+   "label": "Notes"
   },
   {
    "fieldname": "photo",
@@ -100,7 +184,7 @@
    "group": "Repairs"
   }
  ],
- "modified": "2026-12-18 21:00:00.000000",
+ "modified": "2026-12-20 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Material",
@@ -166,6 +250,16 @@
    "share": 1
   },
   {
+   "role": "Stock User",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
    "role": "Workshop Technician",
    "permlevel": 0,
    "read": 1,
@@ -181,9 +275,10 @@
  "states": [],
  "autoname": "format:MAT-{#####}",
  "naming_rule": "Expression",
- "title_field": "serial_no",
+ "title_field": "engraved_job_no",
  "show_title_field_in_link": 1,
- "search_fields": "serial_no,customer,item_code",
+ "search_fields": "engraved_job_no,customer,item_code,engraving_history",
  "track_changes": 1,
- "image_field": "photo"
+ "image_field": "photo",
+ "in_create": 1
 }

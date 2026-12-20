@@ -1,0 +1,131 @@
+{
+ "actions": [],
+ "creation": "2026-12-20 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "repair_type",
+  "item_code",
+  "previous_job",
+  "old_engraving",
+  "compressor",
+  "condition",
+  "c1",
+  "engraved_job_no",
+  "photo",
+  "previous_summary",
+  "material",
+  "repair_job",
+  "is_new_material"
+ ],
+ "fields": [
+  {
+   "fieldname": "repair_type",
+   "fieldtype": "Link",
+   "label": "Repair Type",
+   "options": "Repair Type",
+   "reqd": 1,
+   "columns": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Part No",
+   "options": "Item",
+   "columns": 2,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "previous_job",
+   "fieldtype": "Link",
+   "label": "Previous Job No",
+   "options": "Repair Job",
+   "columns": 1,
+   "description": "Pick the number engraved at the last repair.",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "old_engraving",
+   "fieldtype": "Data",
+   "label": "Old Number (not in system)",
+   "description": "Only for a piece repaired before this system was used."
+  },
+  {
+   "fieldname": "compressor",
+   "fieldtype": "Autocomplete",
+   "label": "From Compressor",
+   "columns": 2,
+   "description": "The machine this piece came from.",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Data",
+   "label": "Condition on Arrival",
+   "columns": 2,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "engraved_job_no",
+   "fieldtype": "Data",
+   "label": "Engraved Job No",
+   "columns": 1,
+   "no_copy": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Photo"
+  },
+  {
+   "fieldname": "previous_summary",
+   "fieldtype": "Small Text",
+   "label": "Last Repair",
+   "read_only": 1
+  },
+  {
+   "fieldname": "material",
+   "fieldtype": "Link",
+   "label": "Material",
+   "options": "Workshop Material",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "repair_job",
+   "fieldtype": "Link",
+   "label": "Repair Job",
+   "options": "Repair Job",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_new_material",
+   "fieldtype": "Check",
+   "label": "New Material",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Material Receiving Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

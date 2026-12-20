@@ -40,7 +40,7 @@ class WorkshopBoard {
 			let note = j.technician_name || __("Not assigned");
 			if (j.status === "Waiting for Customer") note = j.extra_quotation ? __("Extra quotation made") : j.quotation ? __("Quotation made") : __("Needs quotation");
 			return `<a class="wb-card" href="${frappe.utils.get_form_link("Repair Job", j.name)}"><span class="wb-no">${esc(j.name)}</span>
-				<strong>${esc(j.repair_type)} ${esc(j.serial_no || "")}</strong><span class="wb-muted">${esc(j.customer || "")}</span><span>${esc(note)}</span>
+				<strong>${esc([j.repair_type, j.item_code].filter(Boolean).join(" "))}</strong>${j.stage || j.compressor_tag_no ? `<span>${esc([j.stage && `${__("Stage")} ${j.stage}`, j.compressor_tag_no].filter(Boolean).join(", "))}</span>` : ""}<span class="wb-muted">${esc(j.customer || "")}</span><span>${esc(note)}</span>
 				${j.due_date ? `<span class="wb-muted">${__("Due {0}", [frappe.datetime.str_to_user(j.due_date)])}</span>` : ""}${flag}</a>`;
 		};
 		this.body.html(`<div class="wb-top"><div><div class="wb-title">${__("{0} jobs in the workshop", [jobs.length])}</div>

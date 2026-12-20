@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, flt, get_datetime, getdate, now_datetime, today
 
+from workshop_repair.details import FIELDS
 from workshop_repair.workshop_repair.doctype.repair_job.repair_job import CLOSED_TASK, refresh_job
 
 ROLES = {"Workshop Technician", "Workshop Supervisor", "System Manager"}
@@ -68,7 +69,7 @@ def my_jobs():
 		if task.wr_started_at:
 			entry.update(task=task_label(task), running=True)
 	details = frappe.get_all("Repair Job", {"name": ["in", list(jobs) or [""]], "status": ["not in", ["Delivered", "Cancelled", "Return Unrepaired"]]},
-		["name", "status", "serial_no", "repair_type", "due_date"])
+		["name", "status", "item_code", "valve_type", "stage", "compressor_tag_no", "repair_type", "due_date"])
 	out = [{**d, **jobs[d.name], "waiting": d.status.startswith("Waiting")} for d in details]
 	out.sort(key=lambda j: (not j["running"], j["waiting"], str(j["due_date"] or "9999"), j["name"]))
 	done = frappe.db.sql("""select count(distinct d.task), sum(d.hours) from `tabTimesheet Detail` d join tabTimesheet t on t.name=d.parent
@@ -92,7 +93,7 @@ def job_detail(job):
 	if doc.item_code:
 		occasional = [{"spare": r.spare, "spare_name": r.spare_name, "qty": r.qty} for r in frappe.get_doc("Item", doc.item_code).get("wr_spares") or [] if r.spare_type == "Occasional"]
 	return {
-		"name": doc.name, "serial_no": doc.serial_no, "repair_type": doc.repair_type, "item_code": doc.item_code, "status": doc.status, "due_date": doc.due_date,
+		"name": doc.name, "previous_job_no": doc.previous_job_no, "details": {f: doc.get(f) for f in FIELDS}, "repair_type": doc.repair_type, "item_code": doc.item_code, "status": doc.status, "due_date": doc.due_date,
 		"previous_repairs": cint(frappe.db.get_value("Workshop Material", doc.material, "repair_count")),
 		"inspection_result": doc.inspection_result, "rejection_reason": doc.rejection_reason, "tasks": tasks, "current": current, "occasional": occasional,
 		"last_inspection_task": bool(current and current["stage"] == "Inspection" and len([t for t in tasks if t["stage"] == "Inspection" and not t["done"]]) == 1),
@@ -300,12 +301,16 @@ def search_spares(txt=""):
 
 @frappe.whitelist()
 def find(code):
-	"""Job for a scanned tag, serial number or job number."""
+	"""Open job for an engraved number (new or old) or a material tag."""
 	check_role()
 	code = (code or "").strip()
-	if frappe.db.exists("Repair Job", code):
+	if not code:
+		frappe.throw(_("Enter a number"))
+	if frappe.db.get_value("Repair Job", code, "status") not in (None, "Delivered", "Cancelled"):
 		return code
-	materials = frappe.get_all("Workshop Material", or_filters={"name": code, "serial_no": code}, pluck="name")
+	found = frappe.get_all("Workshop Material", or_filters=[["name", "=", code], ["engraving_history", "like", f"%{code}%"]], fields=["name", "engraving_history"])
+	# Old engravings count too, but only as a whole number
+	materials = [m.name for m in found if m.name == code or code in (m.engraving_history or "").split(", ")]
 	jobs = frappe.get_all("Repair Job", {"material": ["in", materials or [""]], "status": ["not in", ["Delivered", "Cancelled"]]}, pluck="name", order_by="creation desc")
 	if not jobs:
 		frappe.throw(_("No open job found for {0}").format(code))

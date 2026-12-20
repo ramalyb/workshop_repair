@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, getdate
 
+from workshop_repair.details import FIELDS
 from workshop_repair.workshop_repair.doctype.workshop_material.workshop_material import refresh_material
 
 CLOSED_TASK = ("Completed", "Cancelled")
@@ -10,14 +11,15 @@ CLOSED_TASK = ("Completed", "Cancelled")
 
 class RepairJob(Document):
 	def autoname(self):
-		from workshop_repair.project import ensure_job_no
+		from workshop_repair.project import ensure_job_no, next_index
 
 		job_no = ensure_job_no(self.project)
-		last = frappe.db.sql("select max(job_index) from `tabRepair Job` where project=%s", self.project)[0][0]
-		self.job_index = cint(last) + 1
+		self.job_index = self.job_index or next_index(self.project)
 		self.name = f"{job_no}-{self.job_index:02d}"
 
 	def before_insert(self):
+		if not self.flags.from_receiving:
+			frappe.throw(_("Use Material Receiving to create repair jobs"))
 		self.set_from_material()
 		template = frappe.get_cached_doc("Repair Type", self.repair_type)
 		self.labour_charge = self.labour_charge or template.labour_charge
@@ -29,13 +31,14 @@ class RepairJob(Document):
 
 	def set_from_material(self):
 		material = frappe.get_cached_doc("Workshop Material", self.material)
-		self.serial_no, self.repair_type, self.item_code = material.serial_no, material.repair_type, material.item_code
+		self.repair_type, self.item_code, self.previous_job_no = material.repair_type, material.item_code, material.previous_job_no
+		self.update({field: material.get(field) for field in FIELDS})
 		self.customer, self.company = frappe.db.get_value("Project", self.project, ["customer", "company"])
 		if self.customer != material.customer:
-			frappe.throw(_("Material {0} belongs to {1}, but the project is for {2}").format(material.serial_no, material.customer, self.customer or _("no customer")))
+			frappe.throw(_("Material {0} belongs to {1}, but the project is for {2}").format(material.engraved_job_no or material.name, material.customer, self.customer or _("no customer")))
 		busy = frappe.db.get_value("Repair Job", {"material": self.material, "status": ["not in", ["Delivered", "Cancelled"]], "name": ["!=", self.name or ""]})
 		if busy:
-			frappe.throw(_("{0} {1} is still open on job {2}").format(self.repair_type, self.serial_no, busy))
+			frappe.throw(_("{0} {1} is still open on job {2}").format(self.repair_type, material.engraved_job_no or material.name, busy))
 
 	def validate(self):
 		self.lock_ordered_spares()
@@ -191,15 +194,32 @@ class RepairJob(Document):
 			needed[row.spare] = needed.get(row.spare, 0) + max(flt(row.qty), flt(row.used_qty)) - flt(row.issued_qty)
 		return [item for item, qty in needed.items() if qty > 0 and is_stock_item(item) and available_qty(item, self.name, self.company) < qty]
 
-	def customer_description(self, extras=None):
+	def has_work(self):
+		"""True once anything happened that cancelling the receiving would lose."""
+		if self.status not in ("Inspection", "Cancelled") or self.inspection_result != "Pending" or any(flt(d.used_qty) for d in self.spares):
+			return True
+		if any(t.status in ("Working", "Completed") or t.wr_started_at for t in self.get_tasks()):
+			return True
+		return any(
+			frappe.db.sql(f"select 1 from `tab{dt}` where wr_repair_job=%s and docstatus<2 limit 1", self.name)
+			for dt in ("Quotation Item", "Sales Order Item", "Delivery Note Item", "Sales Invoice Item", "Purchase Order Item", "Purchase Receipt Item",
+				"Purchase Invoice Item", "Stock Entry Detail", "Timesheet Detail")
+		)
+
+	def customer_description(self, extras=None, delivery=False):
 		"""Printed under the item on quotations, orders, delivery notes and invoices."""
 		esc = frappe.utils.escape_html
-		title = _("{0} repair, serial {1}").format(esc(self.repair_type), esc(self.serial_no))
+		title = _("{0} repair").format(esc(self.repair_type))
 		if extras:
 			title = _("Extra spares for {0}").format(title)
 		lines = [f"<div><strong>{esc(self.name)}: {title}</strong></div>"]
 		if self.item_code:
 			lines.append(f"<div>{_('Part no')} {esc(self.item_code)}</div>")
+		if delivery:
+			details = [(_("Previous job no"), self.previous_job_no), (_("Type"), self.valve_type), (_("Stage"), self.stage),
+				(_("Compressor"), " ".join(v for v in (self.compressor_make, self.compressor_model) if v)),
+				(_("Compressor serial no"), self.compressor_serial_no), (_("Compressor tag no"), self.compressor_tag_no)]
+			lines += [f"<div>{label}: {esc(value)}</div>" for label, value in details if value]
 		if not extras and self.customer_decision == "Declined":
 			lines.append(f"<div>{_('Returned unrepaired')}</div>")
 			return "".join(lines)

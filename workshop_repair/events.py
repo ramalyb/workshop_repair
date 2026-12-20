@@ -34,8 +34,10 @@ def project_validate(doc, method=None):
 	doc.wr_job_no = job_no
 	if job_no and frappe.db.exists("Project", {"wr_job_no": job_no, "name": ["!=", doc.name]}):
 		frappe.throw(_("Job Number {0} is already used by another project").format(job_no))
+	if not job_no or not frappe.db.exists("Repair Job", {"project": doc.name}):
+		return
 	before = doc.get_doc_before_save()
-	if before and (before.get("wr_job_no") != job_no or before.customer != doc.customer) and frappe.db.exists("Repair Job", {"project": doc.name}):
+	if before and (before.get("wr_job_no") != job_no or before.customer != doc.customer):
 		frappe.throw(_("The job number and customer cannot change after materials are added"))
 
 
@@ -93,6 +95,8 @@ def one_job_once(doc, method=None):
 				frappe.throw(_("Job {0} was already delivered with {1}").format(job, linked))
 			frappe.msgprint(_("Job {0} is already on invoice {1}").format(job, linked), indicator="orange", alert=True)
 		if doc.doctype == "Delivery Note":
+			if doc.is_new():
+				row.description = frappe.get_doc("Repair Job", job).customer_description(delivery=True)
 			if status not in ("Ready", "Return Unrepaired", "Delivered"):
 				frappe.throw(_("Job {0} is not ready to deliver. Its status is {1}.").format(job, _(status)))
 			if doc.docstatus == 1 and frappe.db.sql("select 1 from `tabRepair Job Spare` s join tabItem i on i.name=s.spare where s.parent=%s and i.is_stock_item=1 and s.used_qty>s.issued_qty limit 1", job):
@@ -110,8 +114,12 @@ def refresh_waiting_jobs():
 
 
 def project_dashboard(data):
-	data.setdefault("transactions", []).insert(0, {"label": _("Workshop"), "items": ["Repair Job"]})
+	data.setdefault("transactions", []).insert(0, {"label": _("Workshop"), "items": ["Material Receiving", "Repair Job"]})
 	return data
+
+
+def boot(bootinfo):
+	bootinfo.workshop_repair_prefix = frappe.db.get_single_value("Workshop Repair Settings", "project_prefix") or ""
 
 
 def material_qr(value):

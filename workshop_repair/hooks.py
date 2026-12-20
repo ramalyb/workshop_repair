@@ -6,6 +6,10 @@ app_email = "dev@example.com"
 app_license = "mit"
 required_apps = ["erpnext"]
 
+app_include_js = "/assets/workshop_repair/js/workshop_details.js"
+
+extend_bootinfo = "workshop_repair.events.boot"
+
 doctype_js = {"Project": "public/js/project.js"}
 
 override_doctype_dashboards = {"Project": "workshop_repair.events.project_dashboard"}
@@ -29,9 +33,14 @@ doc_events = {
 		"on_submit": "workshop_repair.events.sales_order_on_submit",
 		"on_cancel": "workshop_repair.events.sales_order_on_cancel",
 	},
-	"Delivery Note": {**_sales, "validate": "workshop_repair.events.one_job_once"},
+	"Delivery Note": {
+		**_sales,
+		"validate": "workshop_repair.events.one_job_once",
+		"on_submit": ["workshop_repair.goods.delivery_note_on_submit", "workshop_repair.events.sync_jobs"],
+		"on_cancel": ["workshop_repair.goods.delivery_note_on_cancel", "workshop_repair.events.sync_jobs"],
+	},
 	"Sales Invoice": {**_sales, "validate": "workshop_repair.events.one_job_once"},
-	"Stock Entry": _sales,
+	"Stock Entry": {**_sales, "before_cancel": "workshop_repair.goods.stock_entry_before_cancel"},
 	"Purchase Receipt": _sales,
 	"Purchase Invoice": _sales,
 	"Timesheet": _sales,

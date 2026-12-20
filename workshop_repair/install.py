@@ -1,6 +1,8 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
+# Repair jobs show only on projects with the prefix from Workshop Repair Settings
+SHOWN = "eval:!doc.__islocal && (doc.wr_job_no || (doc.name || '').toUpperCase().startsWith((frappe.boot.workshop_repair_prefix || '').toUpperCase()))"
 ROLES = ("Workshop Technician", "Workshop Supervisor")
 
 
@@ -26,9 +28,9 @@ def custom_fields():
 				"description": "Standard spares are added to every new repair job for this part number. Occasional spares are offered when a material is rejected."},
 		],
 		"Project": [
-			{"fieldname": "wr_section", "label": "Repair Jobs", "fieldtype": "Section Break", "insert_after": "wr_tab" if tabs else "sales_order", "collapsible": 0},
-			{"fieldname": "wr_job_no", "label": "Job Number", "fieldtype": "Data", "insert_after": "wr_section", "no_copy": 1, "in_standard_filter": 1,
-				"description": "For example JOB25. Leave empty to number automatically when you add materials."},
+			{"fieldname": "wr_section", "label": "Repair Jobs", "fieldtype": "Section Break", "insert_after": "wr_tab" if tabs else "sales_order", "collapsible": 0, "depends_on": SHOWN},
+			{"fieldname": "wr_job_no", "label": "Job Number", "fieldtype": "Data", "insert_after": "wr_section", "no_copy": 1, "in_standard_filter": 1, "read_only": 1,
+				"description": "Taken from the project ID when the first material is received. ASP-1234 gives 1234."},
 			{"fieldname": "wr_jobs_html", "label": "Repair Jobs", "fieldtype": "HTML", "insert_after": "wr_job_no"},
 		],
 		"Task": [
@@ -42,11 +44,15 @@ def custom_fields():
 			{"fieldname": "wr_project", "label": "Repair Project", "fieldtype": "Link", "options": "Project", "insert_after": "order_type", "read_only": 1},
 			{"fieldname": "wr_is_extra", "label": "Extra Quotation for Occasional Spares", "fieldtype": "Check", "insert_after": "wr_project", "read_only": 1, "depends_on": "wr_is_extra", "no_copy": 1},
 		],
+		"Stock Entry": [
+			{"fieldname": "wr_customer_goods", "label": "Customer Goods Movement", "fieldtype": "Check", "insert_after": "project", "read_only": 1, "no_copy": 1, "depends_on": "wr_customer_goods"},
+			{"fieldname": "wr_delivery_note", "label": "For Delivery Note", "fieldtype": "Data", "insert_after": "wr_customer_goods", "read_only": 1, "no_copy": 1, "depends_on": "wr_delivery_note"},
+		],
 		"Stock Entry Detail": [job_field("project")],
 		"Timesheet Detail": [job_field("task")],
 	}
 	if tabs:
-		fields["Project"].insert(0, {"fieldname": "wr_tab", "label": "Repair Jobs", "fieldtype": "Tab Break", "insert_after": "tasks_html"})
+		fields["Project"].insert(0, {"fieldname": "wr_tab", "label": "Repair Jobs", "fieldtype": "Tab Break", "insert_after": "tasks_html", "depends_on": SHOWN})
 	for dt in ("Quotation Item", "Sales Order Item", "Delivery Note Item", "Sales Invoice Item", "Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item"):
 		fields[dt] = [job_field("item_name")]
 	return fields
@@ -82,14 +88,21 @@ def create_defaults():
 				"tasks": [{"task_name": t, "stage": s} for t, s in tasks],
 			}).insert(ignore_permissions=True)
 
+	create_lists()
 	settings = frappe.get_single("Workshop Repair Settings")
 	if not settings.activity_type:
-		settings.job_prefix = settings.job_prefix or "JOB"
+		settings.project_prefix = settings.project_prefix or "ASP"
 		settings.activity_type = "Repair"
 		settings.default_company = frappe.db.get_single_value("Global Defaults", "default_company")
 		settings.price_list = frappe.db.get_single_value("Selling Settings", "selling_price_list")
 		settings.flags.ignore_mandatory = True
 		settings.save(ignore_permissions=True)
+
+
+def create_lists():
+	for i in range(1, 7):
+		if not frappe.db.exists("Workshop Stage", f"{i:02d}"):
+			frappe.get_doc({"doctype": "Workshop Stage", "stage": f"{i:02d}"}).insert(ignore_permissions=True)
 
 
 def before_uninstall():

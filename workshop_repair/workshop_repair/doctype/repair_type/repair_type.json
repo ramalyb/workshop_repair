@@ -1,11 +1,12 @@
 {
  "actions": [],
- "creation": "2026-12-18 21:00:00.000000",
+ "creation": "2026-12-20 14:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "repair_type",
   "service_item",
+  "customer_item",
   "c1",
   "labour_charge",
   "unrepaired_charge",
@@ -28,6 +29,13 @@
    "options": "Item",
    "description": "Non-stock item printed on quotations and invoices, e.g. REP-VALVE",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "customer_item",
+   "fieldtype": "Link",
+   "label": "Customer Goods Item",
+   "options": "Item",
+   "description": "Zero-value stock item that stands for the customer's pieces, e.g. Customer Valve. Created on the first receiving if empty."
   },
   {
    "fieldname": "c1",
@@ -62,7 +70,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-18 21:00:00.000000",
+ "modified": "2026-12-20 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Repair Type",
@@ -119,6 +127,16 @@
   },
   {
    "role": "Projects User",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Stock User",
    "permlevel": 0,
    "read": 1,
    "report": 1,
