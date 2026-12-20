@@ -47,7 +47,7 @@ Update the app on the bench and migrate the site (Frappe Cloud does both when yo
 | Step | Who | Where |
 |---|---|---|
 | Create an ASP project with a customer | Supervisor | Project |
-| **Repair Jobs > Receive Materials**: add the pieces, pick the previous job number for returning ones, submit, then engrave the numbers shown | Store | Material Receiving |
+| **Repair Jobs > Receive Materials**: add the pieces, pick the previous job number for returning ones, submit, then mark the job numbers shown on the pieces | Store | Material Receiving |
 | Start, pause and finish tasks, record the inspection, spares used and photos | Technician | My Jobs (phone) |
 | **Repair Jobs > Quotation**: one line and one price per material, spares listed under it | Sales | Project |
 | Submit the Sales Order made from the quotation: the jobs are approved | Sales | Quotation |
@@ -60,9 +60,9 @@ All buttons open a draft. Nothing is submitted for you.
 ### Receiving
 
 * Submitting gives each piece its number (1234-01, 1234-02, ...), creates the repair jobs, and puts the pieces in the Customer Goods Warehouse at zero value. Later receivings for the same project continue the numbering.
-* Stock uses one item per repair type, for example `Customer Valve`, created on first use. If serial numbers are active in Stock Settings, the engraved number is the serial number. The report **Customer Goods in Workshop** lists every piece in both cases.
+* Stock uses one item per repair type, for example `Customer Valve`, created on first use. If serial numbers are active in Stock Settings, the material job number is the serial number. The report **Customer Goods in Workshop** lists every piece in both cases.
 * A returning piece gets a new number. Pick the old one in **Previous Job No** so the history stays on one Workshop Material. For a piece repaired before this system, type the old number in the row's **Old Number**.
-* To correct a mistake, cancel and amend before any work starts. The engraved numbers are kept.
+* To correct a mistake, cancel and amend before any work starts. The job numbers are kept.
 * Submitting the Delivery Note takes the pieces out of the warehouse. Cancelling or returning it puts them back.
 
 ### Details from the item description

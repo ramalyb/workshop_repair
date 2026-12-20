@@ -17,11 +17,11 @@ frappe.ui.form.on("Material Receiving", {
 	refresh(frm) {
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__("Add Pieces"), () => add_pieces(frm)).addClass("btn-primary");
-			if (!frm.doc.items?.length) frm.set_intro(__("Choose the project, then use Add Pieces. Job numbers to engrave are given when you submit."));
+			if (!frm.doc.items?.length) frm.set_intro(__("Choose the project, then use Add Pieces. Job numbers are given when you submit."));
 		}
 		if (frm.doc.docstatus === 1) {
 			const numbers = frm.doc.items.map((r) => r.engraved_job_no);
-			frm.set_intro(__("Engrave: {0}", [numbers.length > 1 ? `${numbers[0]} ${__("to")} ${numbers[numbers.length - 1]}` : numbers[0]]), "blue");
+			frm.set_intro(__("Job numbers: {0}", [numbers.length > 1 ? `${numbers[0]} ${__("to")} ${numbers[numbers.length - 1]}` : numbers[0]]), "blue");
 			frm.add_custom_button(__("Open Project"), () => frappe.set_route("Form", "Project", frm.doc.project));
 		}
 	},

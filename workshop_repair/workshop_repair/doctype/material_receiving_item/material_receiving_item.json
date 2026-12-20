@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 14:00:00.000000",
+ "creation": "2026-12-20 15:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -42,7 +42,7 @@
    "label": "Previous Job No",
    "options": "Repair Job",
    "columns": 1,
-   "description": "Pick the number engraved at the last repair.",
+   "description": "Pick the job number from the last repair.",
    "in_list_view": 1
   },
   {
@@ -73,7 +73,7 @@
   {
    "fieldname": "engraved_job_no",
    "fieldtype": "Data",
-   "label": "Engraved Job No",
+   "label": "Material Job No",
    "columns": 1,
    "no_copy": 1,
    "read_only": 1,
@@ -117,7 +117,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 14:00:00.000000",
+ "modified": "2026-12-20 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Material Receiving Item",

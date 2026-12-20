@@ -84,7 +84,7 @@ class MyRepairJobs {
 		};
 		const dialog = new frappe.ui.Dialog({
 			title: __("Find a job"),
-			fields: [{ fieldname: "code", label: __("Engraved job number, new or old"), fieldtype: "Data", reqd: 1 }],
+			fields: [{ fieldname: "code", label: __("Material job number, new or old"), fieldtype: "Data", reqd: 1 }],
 			primary_action_label: __("Open"),
 			primary_action: ({ code }) => {
 				dialog.hide();

@@ -16,7 +16,7 @@ def execute(filters=None):
 	link = lambda field, label, options, width=110: {"fieldname": field, "label": label, "fieldtype": "Link", "options": options, "width": width}
 	data = lambda field, label, width=110: {"fieldname": field, "label": label, "fieldtype": "Data", "width": width}
 	return [
-		link("name", _("Engraved Job No"), "Repair Job", 120), data("previous_job_no", _("Previous Job No"), 120), link("customer", _("Customer"), "Customer", 150),
+		link("name", _("Material Job No"), "Repair Job", 120), data("previous_job_no", _("Previous Job No"), 120), link("customer", _("Customer"), "Customer", 150),
 		link("project", _("Project"), "Project"), link("repair_type", _("Type of Material"), "Repair Type"), link("item_code", _("Part No"), "Item"),
 		data("hoerbiger_material_no", _("Hoerbiger Material No"), 140), data("valve_type", _("Type"), 80), data("stage", _("Stage"), 70), data("compressor_make", _("Compressor Make"), 130),
 		data("compressor_model", _("Compressor Model"), 130), data("compressor_tag_no", _("Compressor Tag No"), 130),

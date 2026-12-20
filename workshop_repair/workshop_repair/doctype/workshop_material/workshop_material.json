@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 14:00:00.000000",
+ "creation": "2026-12-20 15:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -32,7 +32,7 @@
   {
    "fieldname": "engraved_job_no",
    "fieldtype": "Data",
-   "label": "Engraved Job No",
+   "label": "Material Job No",
    "in_standard_filter": 1,
    "search_index": 1,
    "description": "The number on the piece now. Set by Material Receiving.",
@@ -43,7 +43,7 @@
    "fieldname": "previous_job_no",
    "fieldtype": "Data",
    "label": "Previous Job No",
-   "description": "Engraved at the repair before this one.",
+   "description": "Job number from the repair before this one.",
    "read_only": 1
   },
   {
@@ -102,7 +102,7 @@
   {
    "fieldname": "engraving_history",
    "fieldtype": "Small Text",
-   "label": "All Engraved Numbers",
+   "label": "All Job Numbers",
    "read_only": 1
   },
   {
@@ -184,7 +184,7 @@
    "group": "Repairs"
   }
  ],
- "modified": "2026-12-20 14:00:00.000000",
+ "modified": "2026-12-20 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Material",
