@@ -1,5 +1,5 @@
 {
- "creation": "2026-12-20 18:00:00.000000",
+ "creation": "2026-12-20 19:00:00.000000",
  "custom_format": 1,
  "disabled": 0,
  "doc_type": "Repair Report",
@@ -9,7 +9,7 @@
  "html": "{{ repair_report_html(doc.name) }}",
  "idx": 0,
  "line_breaks": 0,
- "modified": "2026-12-20 18:00:00.000000",
+ "modified": "2026-12-20 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Repair Report",

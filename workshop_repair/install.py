@@ -119,8 +119,8 @@ def create_report_templates():
 
 def create_lists():
 	for i in range(1, 7):
-		if not frappe.db.exists("Workshop Stage", f"{i:02d}"):
-			frappe.get_doc({"doctype": "Workshop Stage", "stage": f"{i:02d}"}).insert(ignore_permissions=True)
+		if not frappe.db.exists("Compressor Stage", f"{i:02d}"):
+			frappe.get_doc({"doctype": "Compressor Stage", "stage": f"{i:02d}"}).insert(ignore_permissions=True)
 
 
 def before_uninstall():

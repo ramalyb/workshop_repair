@@ -18,7 +18,7 @@ def execute(filters=None):
 	return [
 		link("name", _("Material Job No"), "Repair Job", 120), data("previous_job_no", _("Previous Job No"), 120), link("customer", _("Customer"), "Customer", 150),
 		link("project", _("Project"), "Project"), link("repair_type", _("Type of Material"), "Repair Type"), link("item_code", _("Part No"), "Item"),
-		data("hoerbiger_material_no", _("Hoerbiger Material No"), 140), data("valve_type", _("Type"), 80), data("stage", _("Stage"), 70), data("compressor_make", _("Compressor Make"), 130),
+		data("hoerbiger_material_no", _("Hoerbiger Material No"), 140), data("valve_type", _("Type"), 80), data("stage", _("Compressor Stage"), 70), data("compressor_make", _("Compressor Make"), 130),
 		data("compressor_model", _("Compressor Model"), 130), data("compressor_tag_no", _("Compressor Tag No"), 130),
 		{"fieldname": "received_on", "label": _("Received On"), "fieldtype": "Date", "width": 100}, {"fieldname": "days", "label": _("Days Here"), "fieldtype": "Int", "width": 80},
 		data("status", _("Status"), 140), link("goods_warehouse", _("Warehouse"), "Warehouse", 140),

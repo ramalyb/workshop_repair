@@ -39,7 +39,7 @@ Update the app on the bench and migrate the site (Frappe Cloud does both when yo
 3. **Workshop Repair Settings.** Check the project prefix. Set the **Customer Goods Warehouse** (create it in ERPNext first, separate from your own stock), the spares warehouse, price list, workshop cost center and the markup for spares without a price.
 4. **Spares.** On the valve's Item (e.g. `153643`) fill **Spares for Repair**, with type Standard or Occasional. For many valves use Data Import on Item.
    **Kits:** on the kit's own Item tick **Is a Repair Kit** and list the spares inside. Choose *Stocked Kit* if you buy and stock it as one item, or *Made from Spares* if you put it together (that Item can be non-stock). Then add the kit to the valve or packing like any spare.
-5. **Compressor lists.** In Workshop Repair Settings use **Find Makes and Models in Items** to fill the dropdowns from your item descriptions. Stages 01 to 06 are created for you and can be edited in Workshop Stage.
+5. **Compressor lists.** In Workshop Repair Settings use **Find Makes and Models in Items** to fill the dropdowns from your item descriptions. Compressor stages 01 to 06 are created for you and can be edited in Compressor Stage. They describe the item and are separate from the repair stages (Inspection, Repair, Testing).
 6. **People.** Give technicians the role `Workshop Technician` and supervisors `Workshop Supervisor`. Every technician needs an Employee record with **User ID** set. The store needs Stock User and Projects User. Supervisors and sales also need the normal ERPNext roles for the documents they create (Projects User, Sales User, Stock User, Purchase User, Accounts User).
 7. **Labour cost.** Add an Activity Cost per technician for the activity `Repair`.
 
@@ -68,7 +68,7 @@ All buttons open a draft. Nothing is submitted for you.
 
 ### Details from the item description
 
-Hoerbiger Material No, OEM Material No, Type, Stage, Compressor Make, Compressor Model, Compressor Serial No and Compressor Tag No are read from the part's Item description, written as `Label: value`. Missing details stay empty. To reuse details you typed on a Workshop Material, click **Save to Part No**: it adds the missing ones to the Item description for every new piece with that part number. It never changes what is already there, and it skips compressor serial and tag numbers. The user needs write access to Item (Item Manager role).
+Hoerbiger Material No, OEM Material No, Type, Stage (shown as Compressor Stage), Compressor Make, Compressor Model, Compressor Serial No and Compressor Tag No are read from the part's Item description, written as `Label: value`. Missing details stay empty. To reuse details you typed on a Workshop Material, click **Save to Part No**: it adds the missing ones to the Item description for every new piece with that part number. It never changes what is already there, and it skips compressor serial and tag numbers. The user needs write access to Item (Item Manager role).
 
 ### Kits and Pick Parts
 

@@ -211,7 +211,7 @@ class RepairJob(Document):
 		if self.item_code:
 			lines.append(f"<div>{_('Part no')} {esc(self.item_code)}</div>")
 		if delivery:
-			details = [(_("Previous job no"), self.previous_job_no), (_("Type"), self.valve_type), (_("Stage"), self.stage),
+			details = [(_("Previous job no"), self.previous_job_no), (_("Type"), self.valve_type), (_("Compressor Stage"), self.stage),
 				(_("Compressor"), " ".join(v for v in (self.compressor_make, self.compressor_model) if v)),
 				(_("Compressor serial no"), self.compressor_serial_no), (_("Compressor tag no"), self.compressor_tag_no)]
 			lines += [f"<div>{label}: {esc(value)}</div>" for label, value in details if value]

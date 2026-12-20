@@ -52,7 +52,7 @@ async function load_jobs(frm) {
 		.map(
 			(j) => `<tr>
 			<td style="white-space:nowrap">${link("Repair Job", j.name)}</td>
-			<td>${esc([j.item_code, j.valve_type && `${__("Type")} ${j.valve_type}`, j.stage && `${__("Stage")} ${j.stage}`, j.compressor_tag_no].filter(Boolean).join(", "))}</td>
+			<td>${esc([j.item_code, j.valve_type && `${__("Type")} ${j.valve_type}`, j.stage && `${__("Compressor Stage")} ${j.stage}`, j.compressor_tag_no].filter(Boolean).join(", "))}</td>
 			<td style="white-space:nowrap">${j.previous_is_job ? link("Repair Job", j.previous_job_no) : esc(j.previous_job_no || "")}</td>
 			<td style="white-space:nowrap"><span class="indicator-pill ${COLORS[j.status] || "gray"}">${__(j.status)}</span></td>
 			<td>${esc(j.technician_name || "")}</td>

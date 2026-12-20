@@ -11,7 +11,7 @@
 <tr>{{ cell(_("Tag / Unit No"), same("compressor_tag_no")) }}{{ cell(_("Quantity"), reports|length) }}</tr></table>
 {% if columns %}
 <table><tr><td class="lab" style="width:28%">{{ _("Job No") }}</td>{% for r in chunk %}<td class="lab mid">{{ r.head.job|e }}</td>{% endfor %}</tr>
-{% for label, field in ((_("Previous Job No"), "previous"), (_("Part No"), "item_code"), (_("Hoerbiger P/N"), "hoerbiger_material_no"), (_("Type"), "valve_type"), (_("Stage"), "stage")) %}<tr><td class="lab">{{ label }}</td>{% for r in chunk %}<td class="mid">{{ (r.head.get(field) or "")|e }}</td>{% endfor %}</tr>{% endfor %}
+{% for label, field in ((_("Previous Job No"), "previous"), (_("Part No"), "item_code"), (_("Hoerbiger P/N"), "hoerbiger_material_no"), (_("Type"), "valve_type"), (_("Compressor Stage"), "stage")) %}<tr><td class="lab">{{ label }}</td>{% for r in chunk %}<td class="mid">{{ (r.head.get(field) or "")|e }}</td>{% endfor %}</tr>{% endfor %}
 {% set ns = namespace(section=None) %}
 {% for line in lines %}{% if line.section != ns.section %}{% set ns.section = line.section %}<tr><td class="sec" colspan="{{ chunk|length + 1 }}">{{ (line.section or "")|e }}</td></tr>{% endif %}
 <tr><td class="lab">{{ line.label|e }}{% if line.unit %} ({{ line.unit|e }}){% endif %}{% if line.limit %}<br><span style="font-weight:normal">{{ _("Limit") }}: {{ line.limit|e }}</span>{% endif %}</td>{% for r in chunk %}<td class="mid" style="font-family:'DejaVu Sans',Arial,sans-serif">{{ mark(r.cells.get(line.key)) }}</td>{% endfor %}</tr>{% endfor %}</table>

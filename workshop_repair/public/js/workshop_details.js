@@ -4,7 +4,7 @@ frappe.provide("workshop_repair");
 workshop_repair.item_details = async function (item_code) {
 	const { message } = await frappe.call("workshop_repair.details.item_details", { item_code });
 	const data = message || { values: {}, missing: {}, compressors: [] };
-	const names = { stage: __("Stage"), compressor_make: __("Compressor Make"), compressor_model: __("Compressor Model") };
+	const names = { stage: __("Compressor Stage"), compressor_make: __("Compressor Make"), compressor_model: __("Compressor Model") };
 	const missing = Object.keys(names).filter((f) => data.missing[f]);
 	if (!missing.length) return data;
 	const list = missing.map((f) => `<li>${names[f]}: <b>${frappe.utils.escape_html(data.missing[f])}</b></li>`).join("");

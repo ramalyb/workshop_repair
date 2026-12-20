@@ -13,6 +13,7 @@ LABELS = (
 	("compressor_tag_no", rf"(?:compressor|comp\.?|equipment)\s+tag\s*(?:{NO})?"),
 	("compressor_make", r"(?:compressor|comp\.?)\s+(?:make|manufacturer)"),
 	("compressor_model", rf"(?:compressor|comp\.?)\s+model\s*(?:{NO})?"),
+	("stage", rf"(?:compressor|comp\.?)\s+stage\s*(?:{NO})?"),
 	(None, r"(?:compressor|comp\.?)\s+[a-z]+"),
 	("hoerbiger_material_no", rf"hoerbiger\s+(?:material|mat\.?|part|item)\s*(?:{NO})?"),
 	("oem_material_no", rf"oem\s+(?:material|mat\.?|part|item)?\s*(?:{NO})?"),
@@ -22,7 +23,7 @@ LABELS = (
 )
 PATTERN = re.compile("|".join(rf"(?P<l{i}>(?<![\w/-]){p}\s*:[\s:]*)" for i, (_f, p) in enumerate(LABELS)), re.I)
 FIELDS = ("hoerbiger_material_no", "oem_material_no", "valve_type", "stage", "compressor_make", "compressor_model", "compressor_serial_no", "compressor_tag_no")
-LISTS = {"stage": "Workshop Stage", "compressor_make": "Compressor Make", "compressor_model": "Compressor Model"}
+LISTS = {"stage": "Compressor Stage", "compressor_make": "Compressor Make", "compressor_model": "Compressor Model"}
 EMPTY = {"", "-", "--", "na", "n/a", "n.a", "n.a.", "nil", "none", "tbc", "tba"}
 
 
@@ -200,7 +201,7 @@ def scan_items():
 	return {
 		"makes": sorted(new("Compressor Make", makes).values()),
 		"models": sorted(new("Compressor Model", models).values(), key=lambda m: (m["make"], m["model"])),
-		"stages": sorted(new("Workshop Stage", stages).values()),
+		"stages": sorted(new("Compressor Stage", stages).values()),
 	}
 
 

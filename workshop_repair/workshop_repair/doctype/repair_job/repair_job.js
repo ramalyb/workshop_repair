@@ -112,6 +112,6 @@ async function show_tasks(frm) {
 			<td class="text-right">${t.hours ? format_number(t.hours, null, 2) : ""}</td></tr>`
 		)
 		.join("");
-	frm.get_field("tasks_html").$wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered"><thead><tr><th>${__("Task")}</th><th>${__("Stage")}</th>
+	frm.get_field("tasks_html").$wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered"><thead><tr><th>${__("Task")}</th><th>${__("Repair Stage")}</th>
 		<th>${__("Technician")}</th><th>${__("Status")}</th><th class="text-right">${__("Hours")}</th></tr></thead><tbody>${rows}</tbody></table></div>`);
 }

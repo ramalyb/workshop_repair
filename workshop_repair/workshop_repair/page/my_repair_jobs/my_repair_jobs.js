@@ -9,7 +9,7 @@ frappe.pages["my-repair-jobs"].on_page_show = function (wrapper) {
 const API = "workshop_repair.technician.";
 const h = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const num = (v) => String(flt(v, 3));
-const piece = (j) => [j.repair_type, j.item_code, j.valve_type && `${__("type")} ${j.valve_type}`, j.stage && `${__("stage")} ${j.stage}`].filter(Boolean).join(", ");
+const piece = (j) => [j.repair_type, j.item_code, j.valve_type && `${__("type")} ${j.valve_type}`, j.stage && `${__("compressor stage")} ${j.stage}`].filter(Boolean).join(", ");
 const more = (d) => {
 	const c = d.details;
 	const machine = [c.compressor_make, c.compressor_model, c.compressor_tag_no].filter(Boolean).join(", ");

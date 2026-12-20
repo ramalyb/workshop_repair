@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 18:00:00.000000",
+ "creation": "2026-12-20 19:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -130,8 +130,8 @@
   {
    "fieldname": "stage",
    "fieldtype": "Link",
-   "label": "Stage",
-   "options": "Workshop Stage",
+   "label": "Compressor Stage",
+   "options": "Compressor Stage",
    "in_standard_filter": 1
   },
   {
@@ -196,7 +196,7 @@
    "group": "Repairs"
   }
  ],
- "modified": "2026-12-20 18:00:00.000000",
+ "modified": "2026-12-20 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Material",
