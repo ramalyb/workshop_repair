@@ -85,11 +85,13 @@ def job_detail(job):
 	hours = dict(frappe.db.sql("select task, sum(hours) from `tabTimesheet Detail` where docstatus<2 and wr_repair_job=%s group by task", job))
 	tasks = []
 	for t in doc.get_tasks():
-		if t.status == "Cancelled":
+		if t.status == "Cancelled" and not t.wr_skip_reason:
 			continue
-		tasks.append({"name": t.name, "label": task_label(t), "stage": t.wr_stage, "done": t.status == "Completed", "hours": flt(hours.get(t.name)),
+		tasks.append({"name": t.name, "label": task_label(t), "stage": t.wr_stage, "done": t.status in CLOSED_TASK, "skipped": t.wr_skip_reason, "skippable": bool(t.wr_skippable), "report": t.wr_report, "section": t.wr_report_section, "hours": flt(hours.get(t.name)),
 			"seconds": max(0, (now_datetime() - get_datetime(t.wr_started_at)).total_seconds()) if t.wr_started_at else None})
 	current = next((t for t in tasks if not t["done"]), None)
+	if current and current["report"]:
+		current["problem"] = reports.step_problem(doc.name, current["report"], current["section"])
 	occasional = []
 	if doc.item_code:
 		occasional = [{"spare": r.spare, "spare_name": r.spare_name, "qty": r.qty} for r in frappe.get_doc("Item", doc.item_code).get("wr_spares") or [] if r.spare_type == "Occasional"]
@@ -203,14 +205,48 @@ def finish(task):
 	open_tasks = [t for t in job.get_tasks() if t.status not in CLOSED_TASK]
 	if task.wr_stage == "Inspection" and len([t for t in open_tasks if t.wr_stage == "Inspection"]) == 1 and job.inspection_result == "Pending":
 		frappe.throw(_("Record the inspection result to finish this task"))
+	check_step_report(task, job)
 	was_running = bool(task.wr_started_at)
 	complete(task, me)
+	return go_on(job, open_tasks, was_running, me)
+
+
+def check_step_report(task, job):
+	problem = task.wr_report and reports.step_problem(job.name, task.wr_report, task.wr_report_section)
+	if problem:
+		frappe.throw(problem["message"], title=task_label(task))
+
+
+def go_on(job, open_tasks, was_running, me):
+	"""Carry the timer over to the next task."""
 	job.reload()
 	if was_running and len(open_tasks) > 1 and job.status in ("Inspection", "Repair", "Testing"):
 		following = frappe.get_doc("Task", open_tasks[1].name)
 		if following.wr_technician in (None, "", me.name):
 			start_timer(following, me)
 	return job_detail(job.name)
+
+
+@frappe.whitelist(methods=["POST"])
+def skip(task, reason):
+	task, job, me = open_task(task)
+	require_current(task, job)
+	if not task.wr_skippable:
+		frappe.throw(_("{0} cannot be skipped").format(task_label(task)))
+	if not (reason or "").strip():
+		frappe.throw(_("Write why this task is not needed"))
+	open_tasks = [t for t in job.get_tasks() if t.status not in CLOSED_TASK]
+	if task.wr_stage == "Inspection" and len([t for t in open_tasks if t.wr_stage == "Inspection"]) == 1 and job.inspection_result == "Pending":
+		frappe.throw(_("Record the inspection result to finish this task"))
+	was_running = bool(task.wr_started_at)
+	if was_running:
+		log_time(task, me)
+	task = frappe.get_doc("Task", task.name)
+	task.wr_technician = task.wr_technician or me.name
+	task.wr_skip_reason = reason.strip()[:500]
+	task.status = "Cancelled"
+	task.save(ignore_permissions=True)
+	return go_on(job, open_tasks, was_running, me)
 
 
 # ---- inspection, spares, photos
@@ -228,6 +264,12 @@ def inspect(job, result, reason=None, spares=None):
 		frappe.throw(_("This job already passed inspection"))
 	if not me:
 		frappe.throw(_("Your user is not linked to an active Employee"))
+	if doc.status == "Inspection":
+		waiting = [t for t in doc.get_tasks() if t.wr_stage == "Inspection" and t.status not in CLOSED_TASK]
+		if len(waiting) > 1:
+			frappe.throw(_("Finish the earlier tasks first"))
+		if waiting:
+			check_step_report(waiting[0], doc)
 	spares = json.loads(spares) if isinstance(spares, str) else spares or []
 	if result == "Rejected":
 		if not (reason or "").strip():

@@ -57,7 +57,7 @@ def refresh_material(name, exclude=None):
 	status = "Not Received"
 	working = [j for j in jobs if j.status != "Delivered"]
 	if working:
-		started = working[0].status != "Inspection" or frappe.db.exists("Task", {"wr_repair_job": working[0].name, "status": ["in", ["Working", "Completed"]]})
+		started = working[0].status != "Inspection" or frappe.db.exists("Task", {"wr_repair_job": working[0].name, "status": ["in", ["Working", "Completed"]], "wr_on_receiving": 0})
 		status = "In Workshop" if started else "Received"
 	elif jobs:
 		status = "Rejected" if jobs[0].customer_decision == "Declined" else "Returned"

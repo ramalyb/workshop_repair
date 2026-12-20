@@ -87,13 +87,18 @@ class RepairJob(Document):
 				"wr_stage": row.stage,
 				"wr_sequence": i,
 				"wr_technician": self.technician,
+				"wr_report": row.report,
+				"wr_report_section": row.report_section,
+				"wr_skippable": row.skippable,
+				"wr_on_receiving": row.on_receiving,
+				**({"status": "Completed", "completed_on": getdate(), "completed_by": frappe.session.user} if row.on_receiving else {}),
 			}).insert(ignore_permissions=True)
 
 	def get_tasks(self):
 		return frappe.get_all(
 			"Task",
 			filters={"wr_repair_job": self.name},
-			fields=["name", "subject", "status", "wr_stage", "wr_sequence", "wr_technician", "wr_started_at"],
+			fields=["name", "subject", "status", "wr_stage", "wr_sequence", "wr_technician", "wr_started_at", "wr_report", "wr_report_section", "wr_skippable", "wr_skip_reason", "wr_on_receiving"],
 			order_by="wr_sequence, creation",
 		) if self.name else []
 
@@ -191,7 +196,7 @@ class RepairJob(Document):
 		"""True once anything happened that cancelling the receiving would lose."""
 		if self.status not in ("Inspection", "Cancelled") or self.inspection_result != "Pending" or any(flt(d.used_qty) for d in self.spares):
 			return True
-		if any(t.status in ("Working", "Completed") or t.wr_started_at for t in self.get_tasks()):
+		if any((t.status in ("Working", "Completed") or t.wr_started_at or t.wr_skip_reason) and not t.wr_on_receiving for t in self.get_tasks()):
 			return True
 		if frappe.db.exists("Repair Report", {"repair_job": self.name}):
 			return True

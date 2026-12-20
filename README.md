@@ -77,11 +77,18 @@ Hoerbiger Material No, OEM Material No, Type, Stage (shown as Compressor Stage),
 * A part used but not quoted is recorded without changing the price. To charge for it use **More > Charge Unquoted Parts** on the Repair Job, then the extra quotation.
 * Parts left over from an opened kit can be received back with a Stock Entry (Material Receipt) that names the Repair Job on the row. The kit still counts as used and the job's cost goes down.
 
+### Repair steps
+
+* **Valve:** Receiving, Dismantling, De-Greasing, Sand Blasting, Crack Testing, Pre-Inspection, Xylan Coating, Machining, Final Assembly, Leakage Testing, Final Inspection, Oil Dipping, Packaging. **Packing** has the same steps without Xylan Coating. Change them in Repair Type; a change applies to new jobs only.
+* Receiving is done by submitting the Material Receiving. After Pre-Inspection the job waits for the customer's order.
+* Sand Blasting, Crack Testing, Xylan Coating, Machining and Oil Dipping can be skipped with a reason.
+* Pre-Inspection, Leakage Testing and Final Inspection cannot be finished until their report is complete. The leakage of a packing is the first part of its final report, so it is entered once.
+
 ### Inspection and test reports
 
 * Five reports come ready: Valve Inspection, Valve Leak Test, Valve Final, Packing Inspection and Packing Final. Technicians fill them in on **My Jobs**. Rows marked * are needed to complete a report.
-* Readings are compared with the limits and marked passed or failed. Limits that are typed in are remembered for the part number; readings are not.
-* The leak test and final reports must be complete before a job becomes Ready. After a failed result, retest, or have an approver accept it. Jobs that existed before the reports were installed are not held back.
+* Readings are compared with the limits while they are typed. Only a supervisor can set or change a limit, as a size and tolerance, e.g. 15.62 (-0.0/+0.03). It is kept for the part number; see **Part Limit** for the list and its history.
+* The leak test and final reports must be complete before a job becomes Ready. After a failed result, retest, or have an approver accept it with a reason. The reason stays in the system; the printed report still shows the result as failed. Jobs that existed before the reports were installed are not held back.
 * Approve and print from the Project: **Repair Jobs > Inspection and Test Reports**. Print one group report, one report per job, or both. The signature and stamp print only on approved reports. An approver can reopen a report to correct it.
 * Submitting a quotation attaches the finished inspection reports as a PDF and the email window selects it. A quotation for a job without a finished report shows a warning. The PDF is replaced when the reports are approved; use **Attach Inspection Reports** to refresh it at any other time.
 * **Setup:** in Workshop Repair Settings add the logos, the stamp and the approvers with their signatures. Without approvers, any Workshop Supervisor can approve. In each **Repair Report Template** enter the form number, date and revision, and change rows, limits, comments or photo names. To add a report, for example for piston rods, make a new template.

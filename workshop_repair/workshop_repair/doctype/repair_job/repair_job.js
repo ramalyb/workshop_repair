@@ -108,7 +108,7 @@ async function show_tasks(frm) {
 	const rows = (tasks || [])
 		.map(
 			(t) => `<tr><td><a href="${frappe.utils.get_form_link("Task", t.name)}">${esc(t.subject.split(": ").slice(1).join(": ") || t.subject)}</a></td>
-			<td>${__(t.wr_stage || "")}</td><td>${esc(t.technician_name || "")}</td><td>${__(t.wr_started_at ? "Working now" : t.status)}</td>
+			<td>${__(t.wr_stage || "")}</td><td>${esc(t.technician_name || "")}</td><td>${t.wr_skip_reason ? `${__("Skipped")}: ${esc(t.wr_skip_reason)}` : __(t.wr_started_at ? "Working now" : t.status)}</td>
 			<td class="text-right">${t.hours ? format_number(t.hours, null, 2) : ""}</td></tr>`
 		)
 		.join("");

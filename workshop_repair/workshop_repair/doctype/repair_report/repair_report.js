@@ -23,8 +23,8 @@ frappe.ui.form.on("Repair Report", {
 			const call = (method, args) => frappe.call({ method: `workshop_repair.reports.${method}`, type: "POST", args, freeze: true }).then(() => frm.reload_doc());
 			if (data.status === "Completed") {
 				frm.add_custom_button(__("Approve"), () => {
-					const go = () => void call("approve", { reports: JSON.stringify([d.name]) });
-					if (data.result === "Fail") frappe.confirm(__("This report has a failed result. Approve anyway?"), go);
+					const go = (reason) => void call("approve", { reports: JSON.stringify([d.name]), reason });
+					if (data.rows.some((r) => r.outcome === "Fail" && !r.accepted_by)) workshop_repair.ask_reason(go);
 					else go();
 				}).addClass("btn-primary");
 			} else if (data.status === "Approved") frm.add_custom_button(__("Reopen"), () => void call("reopen", { report: d.name }));

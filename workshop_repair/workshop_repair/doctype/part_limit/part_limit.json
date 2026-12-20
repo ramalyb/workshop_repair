@@ -1,0 +1,132 @@
+{
+ "actions": [],
+ "creation": "2026-12-20 20:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "template",
+  "section",
+  "label",
+  "unit",
+  "c1",
+  "limit_text",
+  "min_value",
+  "max_value"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "label": "Part No",
+   "options": "Item",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "template",
+   "fieldtype": "Link",
+   "label": "Report",
+   "options": "Repair Report Template",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section",
+   "fieldtype": "Data",
+   "label": "Section",
+   "read_only": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Measurement",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "limit_text",
+   "fieldtype": "Data",
+   "label": "Limit",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "min_value",
+   "fieldtype": "Data",
+   "label": "Lowest Accepted",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "max_value",
+   "fieldtype": "Data",
+   "label": "Highest Accepted",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Part Limit",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1
+  },
+  {
+   "role": "Workshop Supervisor",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1
+  },
+  {
+   "role": "Projects Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "in_create": 1,
+ "track_changes": 1,
+ "autoname": "hash"
+}

@@ -25,3 +25,4 @@
 .wre-actions button{flex:1;min-height:52px;border-radius:8px;font-size:16px;font-weight:600;border:1.5px solid #8A98A3;background:var(--card-bg);color:var(--text-color)}
 .wre-actions button.primary{background:#0A4F96;border-color:#0A4F96;color:#fff}
 .wre button:focus-visible{outline:3px solid #F08A24;outline-offset:2px}
+.wre-alert{border:1.5px solid #B3261E;border-radius:8px;padding:12px;margin:16px 0}

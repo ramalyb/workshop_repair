@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 19:00:00.000000",
+ "creation": "2026-12-20 20:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -17,6 +17,10 @@
   "outcome",
   "required",
   "edit_limit",
+  "limit_optional",
+  "accepted_by",
+  "accepted_on",
+  "accept_reason",
   "limit_column",
   "carry",
   "in_group"
@@ -92,6 +96,26 @@
    "label": "Edit Limit"
   },
   {
+   "fieldname": "limit_optional",
+   "fieldtype": "Check",
+   "label": "Limit Optional"
+  },
+  {
+   "fieldname": "accepted_by",
+   "fieldtype": "Data",
+   "label": "Accepted By"
+  },
+  {
+   "fieldname": "accepted_on",
+   "fieldtype": "Date",
+   "label": "Accepted On"
+  },
+  {
+   "fieldname": "accept_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason"
+  },
+  {
    "fieldname": "limit_column",
    "fieldtype": "Check",
    "label": "Limit Column"
@@ -109,7 +133,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 19:00:00.000000",
+ "modified": "2026-12-20 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Repair Report Result",

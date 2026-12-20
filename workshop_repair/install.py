@@ -45,6 +45,11 @@ def custom_fields():
 			{"fieldname": "wr_sequence", "label": "Repair Sequence", "fieldtype": "Int", "insert_after": "wr_stage", "hidden": 1},
 			{"fieldname": "wr_technician", "label": "Technician", "fieldtype": "Link", "options": "Employee", "ignore_user_permissions": 1, "insert_after": "wr_sequence", "depends_on": "wr_repair_job"},
 			{"fieldname": "wr_started_at", "label": "Timer Started At", "fieldtype": "Datetime", "insert_after": "wr_technician", "read_only": 1, "no_copy": 1, "depends_on": "wr_started_at"},
+			{"fieldname": "wr_report", "label": "Report to Complete", "fieldtype": "Link", "options": "Repair Report Template", "insert_after": "wr_started_at", "read_only": 1, "depends_on": "wr_report"},
+			{"fieldname": "wr_report_section", "label": "Report Section", "fieldtype": "Data", "insert_after": "wr_report", "read_only": 1, "depends_on": "wr_report_section"},
+			{"fieldname": "wr_skippable", "label": "Can Be Skipped", "fieldtype": "Check", "insert_after": "wr_report_section", "read_only": 1, "hidden": 1},
+			{"fieldname": "wr_skip_reason", "label": "Reason for Skipping", "fieldtype": "Small Text", "insert_after": "wr_skippable", "read_only": 1, "no_copy": 1, "depends_on": "wr_skip_reason"},
+			{"fieldname": "wr_on_receiving", "label": "Done by Receiving", "fieldtype": "Check", "insert_after": "wr_skip_reason", "read_only": 1, "hidden": 1},
 		],
 		"Quotation": [
 			{"fieldname": "wr_project", "label": "Repair Project", "fieldtype": "Link", "options": "Project", "insert_after": "order_type", "read_only": 1},
@@ -82,8 +87,8 @@ def create_defaults():
 		frappe.get_doc({"doctype": "Activity Type", "activity_type": "Repair"}).insert(ignore_permissions=True)
 
 	templates = {
-		"Valve": [("Dismantle", "Inspection"), ("Inspect", "Inspection"), ("Lap the seat", "Repair"), ("Assemble", "Repair"), ("Pressure test", "Testing")],
-		"Packing": [("Dismantle and clean", "Inspection"), ("Inspect", "Inspection"), ("Replace rings", "Repair"), ("Assemble", "Repair"), ("Final check", "Testing")],
+		"Valve": [(t[0], t[1]) for t in repair_steps("Valve")],
+		"Packing": [(t[0], t[1]) for t in repair_steps("Packing")],
 		"Piston Rod": [("Clean", "Inspection"), ("Inspect and measure", "Inspection"), ("Grind", "Repair"), ("Polish", "Repair"), ("Final measurement", "Testing")],
 	}
 	for name, tasks in templates.items():
@@ -96,6 +101,7 @@ def create_defaults():
 
 	create_lists()
 	create_report_templates()
+	set_repair_steps()
 	settings = frappe.get_single("Workshop Repair Settings")
 	if not settings.activity_type:
 		settings.project_prefix = settings.project_prefix or "ASP"
@@ -104,6 +110,45 @@ def create_defaults():
 		settings.price_list = frappe.db.get_single_value("Selling Settings", "selling_price_list")
 		settings.flags.ignore_mandatory = True
 		settings.save(ignore_permissions=True)
+
+
+def repair_steps(repair_type):
+	"""(task, repair stage, options) in working order."""
+	valve, skip = repair_type == "Valve", {"skippable": 1}
+	steps = [
+		("Receiving", "Inspection", {"on_receiving": 1}),
+		("Dismantling", "Inspection", {}),
+		("De-Greasing", "Inspection", {}),
+		("Sand Blasting", "Inspection", skip),
+		("Crack Testing", "Inspection", skip),
+		("Pre-Inspection", "Inspection", {"report": f"{repair_type} Inspection Report"}),
+		("Xylan Coating", "Repair", skip),
+		("Machining", "Repair", skip),
+		("Final Assembly", "Repair", {}),
+		# A packing's leakage is part of its final report
+		("Leakage Testing", "Testing", {"report": "Valve Leak Test Report"} if valve else {"report": "Packing Final Report", "report_section": "Leakage"}),
+		("Final Inspection", "Testing", {"report": f"{repair_type} Final Report"}),
+		("Oil Dipping", "Testing", skip),
+		("Packaging", "Testing", {}),
+	]
+	return [s for s in steps if valve or s[0] != "Xylan Coating"]
+
+
+def set_repair_steps(replace=False):
+	"""Put the steps on the repair types. Without replace, only types that still have exactly these steps get their report links."""
+	for name in ("Valve", "Packing"):
+		if not frappe.db.exists("Repair Type", name):
+			continue
+		doc, steps = frappe.get_doc("Repair Type", name), repair_steps(name)
+		if not replace and [t.task_name for t in doc.tasks] != [s[0] for s in steps]:
+			continue
+		hours = {t.task_name: t.expected_hours for t in doc.tasks}
+		doc.set("tasks", [])
+		for task, stage, options in steps:
+			if options.get("report") and not frappe.db.exists("Repair Report Template", options["report"]):
+				options = {}
+			doc.append("tasks", {"task_name": task, "stage": stage, "expected_hours": hours.get(task), **options})
+		doc.save(ignore_permissions=True)
 
 
 def create_report_templates():

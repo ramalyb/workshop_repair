@@ -9,8 +9,10 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, formatdate, now_datetime, today
 
+from workshop_repair import limits
+
 FINISHED = ("Completed", "Approved")
-ITEM_FIELDS = ("section", "label", "kind", "options", "unit", "min_value", "max_value", "limit_text", "limit_label", "required", "edit_limit", "limit_column", "carry", "in_group")
+ITEM_FIELDS = ("section", "label", "kind", "options", "unit", "min_value", "max_value", "limit_text", "limit_label", "required", "edit_limit", "limit_optional", "limit_column", "carry", "in_group")
 NA = ("n/a", "na", "-")
 
 
@@ -61,7 +63,7 @@ def limit_text(row):
 	return f"max {high}" if high else f"min {low}" if low else ""
 
 
-def check_values(doc, finishing):
+def check_values(doc, finishing, section=None):
 	"""Clean the values and work out every line's outcome and the overall result."""
 	missing = []
 	for row in doc.results:
@@ -82,10 +84,12 @@ def check_values(doc, finishing):
 			if cstr(row.get(field)).strip() and number(row.get(field)) is None:
 				frappe.throw(_("{0}: the limit must be a number").format(row.label))
 		row.outcome = outcome_of(row)
+		if section and row.section != section:
+			continue
 		if row.required and not row.value:
 			missing.append(row.label)
-		elif finishing and row.required and row.kind in ("Number", "Range") and row.edit_limit and row.value.lower() not in NA and number(row.max_value) is None and number(row.min_value) is None:
-			missing.append(_("{0} (limit)").format(row.label))
+		elif finishing and row.required and not row.limit_optional and row.kind in ("Number", "Range") and row.edit_limit and row.value.lower() not in NA and number(row.max_value) is None and number(row.min_value) is None:
+			missing.append(_("{0}: the limit is not set. Ask a supervisor to enter it on this report.").format(row.label))
 	if finishing and missing:
 		frappe.throw("<br>".join(frappe.utils.escape_html(m) for m in missing), title=_("Still to fill in"))
 	outcomes = [r.outcome for r in doc.results if r.outcome]
@@ -102,16 +106,43 @@ def templates_for(repair_type, **filters):
 	return sorted(rows, key=lambda t: (order.get(t.stage, 9), t.name))
 
 
+def open_failures(report, section=None):
+	"""Failed lines that no supervisor has accepted."""
+	filters = {"parent": report, "parenttype": "Repair Report", "outcome": "Fail", "accepted_by": ["is", "not set"]}
+	if section:
+		filters["section"] = section
+	return frappe.get_all("Repair Report Result", filters, pluck="label", order_by="idx")
+
+
+def step_problem(job, template, section=None):
+	"""Why the task that needs this report cannot be finished yet, or None."""
+	report = frappe.db.get_value("Repair Report", {"repair_job": job, "template": template}, ["name", "status"], as_dict=True)
+	if report and report.status == "Approved":
+		return None
+	if section:
+		lines = frappe.get_all("Repair Report Result", {"parent": report.name, "section": section, "required": 1}, ["label", "value"], order_by="idx") if report else []
+		empty = [r.label for r in lines if not r.value]
+		if empty or not lines:
+			return {"failed": False, "message": _("Enter the readings first: {0}").format(", ".join(empty) or section)}
+	elif not report or report.status not in FINISHED:
+		return {"failed": False, "message": _("Complete the {0} first").format(template)}
+	failed = open_failures(report.name, section)
+	if failed:
+		return {"failed": True, "message": _("Outside the limit: {0}. Test again, or ask a supervisor to accept the result.").format(", ".join(failed))}
+	return None
+
+
 def blocking_reports(job):
-	"""Reports that keep a job from being Ready. A failed report counts until a supervisor approves it."""
+	"""Reports that keep a job from being Ready. A failed result counts until a supervisor accepts it."""
 	out = []
 	for template in templates_for(job.repair_type, required_for_delivery=1):
 		if job.creation and frappe.utils.get_datetime(template.creation) > frappe.utils.get_datetime(job.creation):
 			continue  # the job started before this report existed
-		report = frappe.db.get_value("Repair Report", {"repair_job": job.name, "template": template.name}, ["status", "result"], as_dict=True)
-		if report and (report.status == "Approved" or (report.status == "Completed" and report.result != "Fail")):
+		report = frappe.db.get_value("Repair Report", {"repair_job": job.name, "template": template.name}, ["name", "status", "result"], as_dict=True)
+		failed = bool(report and report.status == "Completed" and open_failures(report.name))
+		if report and (report.status == "Approved" or (report.status == "Completed" and not failed)):
 			continue
-		out.append({"template": template.name, "failed": bool(report and report.result == "Fail" and report.status == "Completed")})
+		out.append({"template": template.name, "failed": failed})
 	return out
 
 
@@ -156,9 +187,10 @@ def get_or_make(job, template):
 		if not row.carry or not old:
 			continue
 		if row.kind in ("Number", "Range"):
-			row.min_value, row.max_value = old.min_value, old.max_value
+			limits.put(row, old)
 		elif row.kind != "Choice" or old.value in cstr(row.options).splitlines():
 			row.value = old.value
+	limits.refresh(doc, job.item_code)
 	return doc
 
 
@@ -166,28 +198,38 @@ def serialize(doc, job):
 	form = frappe.get_cached_doc("Repair Report Template", doc.template)
 	return {
 		"name": doc.name if not doc.is_new() else None, "job": job.name, "template": doc.template, "status": doc.status, "result": doc.result,
-		"rows": [{**{f: r.get(f) for f in ITEM_FIELDS}, "value": r.value, "outcome": r.outcome, "limit": limit_text(r)} for r in doc.results],
+		"rows": [{**{f: r.get(f) for f in ITEM_FIELDS}, "value": r.value, "outcome": r.outcome, "limit": limit_text(r), "accepted_by": r.accepted_by, "accept_reason": r.accept_reason, **(limits.parts(r) if r.edit_limit else {})} for r in doc.results],
 		"comments": [c.comment for c in doc.comments], "library": [c.comment for c in form.comments],
 		"photos": [{"slot": p.slot, "image": p.image} for p in doc.photos], "slots": [s.strip() for s in cstr(form.photo_slots).splitlines() if s.strip()],
-		"can_approve": can_approve(), "prepared_by": doc.prepared_by, "approver_name": doc.approver_name, "closed": job.status in ("Delivered", "Cancelled"),
+		"can_approve": can_approve(), "can_set_limits": limits.can_set_limits(), "prepared_by": doc.prepared_by, "approver_name": doc.approver_name, "closed": job.status in ("Delivered", "Cancelled"),
 	}
 
 
 @frappe.whitelist()
 def open_report(job, template):
 	job = get_job(job)
-	return serialize(get_or_make(job, template), job)
+	doc = get_or_make(job, template)
+	if doc.status == "Draft" and job.status not in ("Delivered", "Cancelled"):
+		limits.refresh(doc, job.item_code)
+		for row in doc.results:
+			row.outcome = outcome_of(row)
+	return serialize(doc, job)
 
 
-def apply(doc, values, comments):
+def apply(doc, values, comments, item_code=None):
+	limits.refresh(doc, item_code)
 	by_key = {key(r): r for r in doc.results}
 	for entry in frappe.parse_json(values or "[]"):
 		row = by_key.get(key(entry))
 		if not row:
 			continue
-		row.value = cstr(entry.get("value"))[:2000]
-		if row.edit_limit:
-			row.min_value, row.max_value = cstr(entry.get("min_value")).strip()[:30], cstr(entry.get("max_value")).strip()[:30]
+		value = cstr(entry.get("value")).strip()[:2000]
+		if value != cstr(row.value).strip():
+			# A new reading needs its own decision
+			row.update({"accepted_by": None, "accepted_on": None, "accept_reason": None})
+		row.value = value
+		if entry.get("limit"):
+			limits.change(doc, row, entry["limit"], item_code)
 	if comments is not None:
 		doc.set("comments", [])
 		for text in frappe.parse_json(comments)[:40]:
@@ -203,13 +245,13 @@ def editable(doc, job):
 
 
 @frappe.whitelist(methods=["POST"])
-def save_report(job, template, values=None, comments=None, finish=0):
+def save_report(job, template, values=None, comments=None, finish=0, section=None):
 	job = get_job(job)
 	doc = get_or_make(job, template)
 	editable(doc, job)
-	apply(doc, values, comments)
+	apply(doc, values, comments, job.item_code)
 	finish = cint(finish)
-	check_values(doc, finish)
+	check_values(doc, finish or bool(section), None if finish else section)
 	doc.status = "Completed" if finish else "Draft"
 	if finish:
 		doc.report_date = today()
@@ -252,8 +294,31 @@ def can_approve():
 	return bool({"Workshop Supervisor", "System Manager"} & set(frappe.get_roles()))
 
 
+def accept(doc, reason):
+	"""Record who let a failed result pass, and why. It stays in the system and is not printed."""
+	if not cstr(reason).strip():
+		frappe.throw(_("Write the reason for accepting the failed result"))
+	for row in doc.results:
+		if row.outcome == "Fail" and not row.accepted_by:
+			row.update({"accepted_by": frappe.utils.get_fullname(frappe.session.user), "accepted_on": today(), "accept_reason": cstr(reason).strip()[:500]})
+
+
 @frappe.whitelist(methods=["POST"])
-def approve(reports):
+def accept_failed(job, template, reason):
+	if not can_approve():
+		frappe.throw(_("You are not in the list of report approvers"), frappe.PermissionError)
+	job = get_job(job)
+	doc = get_or_make(job, template)
+	editable(doc, job)
+	if doc.is_new():
+		frappe.throw(_("Save the report first"))
+	accept(doc, reason)
+	doc.save(ignore_permissions=True)
+	return serialize(doc, job)
+
+
+@frappe.whitelist(methods=["POST"])
+def approve(reports, reason=None):
 	if not can_approve():
 		frappe.throw(_("You are not in the list of report approvers"), frappe.PermissionError)
 	row, count, jobs = approver_row(), 0, []
@@ -263,6 +328,8 @@ def approve(reports):
 			continue
 		if doc.status != "Completed":
 			frappe.throw(_("{0} is not completed yet").format(name))
+		if any(r.outcome == "Fail" and not r.accepted_by for r in doc.results):
+			accept(doc, reason)
 		doc.update({
 			"status": "Approved", "approved_by": frappe.session.user, "approved_on": today(), "approver_name": row.print_name if row else frappe.utils.get_fullname(frappe.session.user),
 			"approver_title": row.designation if row else None, "header": json.dumps(header(frappe.get_doc("Repair Job", doc.repair_job), doc)),
@@ -426,6 +493,7 @@ def project_reports(project):
 	jobs = frappe.get_list("Repair Job", {"project": project, "status": ["!=", "Cancelled"]}, ["name", "repair_type", "status"], order_by="job_index", limit_page_length=0)
 	reports = {}
 	for r in frappe.get_list("Repair Report", {"project": project}, ["name", "repair_job", "template", "status", "result"], limit_page_length=0):
+		r.open_failures = len(open_failures(r.name)) if r.result == "Fail" and r.status != "Approved" else 0
 		reports.setdefault(r.template, {})[r.repair_job] = r
 	templates = [t.name for kind in dict.fromkeys(j.repair_type for j in jobs) for t in templates_for(kind)]
 	return {"jobs": jobs, "templates": [{"name": t, "repair_type": frappe.get_cached_value("Repair Report Template", t, "repair_type"), "reports": reports.get(t, {})} for t in templates], "can_approve": can_approve()}

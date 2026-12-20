@@ -106,14 +106,18 @@ class MyRepairJobs {
 		this.d = d;
 		const cur = d.current && d.tasks.find((t) => t.name === d.current.name), running = cur && cur.seconds != null;
 		this.ticked = Date.now();
-		const hours = (t) => (t.done ? (t.hours ? this.clock(t.hours * 3600) : __("Done")) : cur === t && (running || t.hours) ? `<span class="mj-clock">${this.clock(t.hours * 3600 + (t.seconds || 0))}</span>` : "");
+		const hours = (t) => (t.skipped ? __("Skipped") : t.done ? (t.hours ? this.clock(t.hours * 3600) : __("Done")) : cur === t && (running || t.hours) ? `<span class="mj-clock">${this.clock(t.hours * 3600 + (t.seconds || 0))}</span>` : "");
 		const need_result = d.last_inspection_task && d.inspection_result === "Pending";
 		let actions = "";
 		if (cur && d.can_work) {
-			const finish = need_result
+			const problem = d.current.problem;
+			const finish = problem
+				? `<button class="mj-btn primary" data-act="report" data-arg="${h(d.current.report)}" data-section="${h(d.current.section || "")}">${problem.failed ? __("Test again") : d.current.section ? __("Enter readings") : __("Fill in report")}</button>`
+				: need_result
 				? `<button class="mj-btn primary" data-act="inspection">${__("Record result")}</button>`
 				: `<button class="mj-btn primary" data-act="finish">${__("Finish task")}</button>`;
-			actions = `<div class="mj-pair"><button class="mj-btn" data-act="${running ? "pause" : "start"}">${running ? __("Pause") : __("Start")}</button>${finish}</div>`;
+			actions = `<div class="mj-pair"><button class="mj-btn" data-act="${running ? "pause" : "start"}">${running ? __("Pause") : __("Start")}</button>${finish}</div>${problem && problem.failed ? `<div class="mj-note">${h(problem.message)}</div>` : ""}${
+				d.current.skippable ? `<div class="mj-pair"><button class="mj-btn" data-act="skip">${__("Skip, not needed")}</button></div>` : ""}`;
 		} else if (d.status.startsWith("Waiting")) {
 			actions = `<div class="mj-note">${d.status === "Waiting for Customer" ? __("On hold until the customer approves.") : __("On hold until the spares arrive.")}</div>`;
 		} else if (!cur && d.blocking.length) {
@@ -136,8 +140,8 @@ class MyRepairJobs {
 			<p style="margin:10px 0 14px">${h(piece({ ...d, ...d.details }))}${more(d)}<br>
 			<span class="mj-muted">${d.previous_repairs ? __("Repaired {0} times before", [d.previous_repairs]) : __("First repair on record")}</span></p>
 			<div class="mj-list">${d.tasks
-				.map((t) => `<div class="mj-line"><span class="mj-dot ${t.done ? "done" : t === cur ? "cur" : ""}" aria-hidden="true">${t.done ? "&#10003;" : ""}</span>
-				<span class="mj-grow" style="font-weight:${t === cur ? 600 : 400}">${h(t.label)}</span><span class="mj-muted">${hours(t)}</span></div>`)
+				.map((t) => `<div class="mj-line"><span class="mj-dot ${t.done ? "done" : t === cur ? "cur" : ""}" aria-hidden="true">${t.skipped ? "&ndash;" : t.done ? "&#10003;" : ""}</span>
+				<span class="mj-grow" style="font-weight:${t === cur ? 600 : 400}">${h(t.label)}${t.skipped ? `<br><span class="mj-muted">${h(t.skipped)}</span>` : ""}</span><span class="mj-muted">${hours(t)}</span></div>`)
 				.join("")}</div>${actions}
 			${d.rejection_reason ? `<div class="mj-note">${__("Rejected")}: ${h(d.rejection_reason)}</div>` : ""}
 			${spares ? `<h2>${d.pick_mode === "need" ? __("Parts needed") : __("Parts used")}</h2><div class="mj-list">${spares}</div>` : ""}
@@ -168,10 +172,14 @@ class MyRepairJobs {
 	finish() {
 		return this.act("finish", { task: this.d.current.name });
 	}
-	report(template) {
+	skip() {
+		frappe.prompt({ fieldname: "reason", label: __("Why is {0} not needed?", [this.d.current.label]), fieldtype: "Small Text", reqd: 1 }, ({ reason }) => void this.act("skip", { task: this.d.current.name, reason }), __("Skip task"), __("Skip"));
+	}
+	report(template, el) {
+		const section = (el && el.dataset.section) || null;
 		clearInterval(this.timer);
 		this.body.html(`<button class="mj-back" data-act="leave_report">&lsaquo; ${h(this.d.name)}</button><div class="mj-editor"></div>`);
-		this.editor = new workshop_repair.ReportEditor({ wrapper: this.body.find(".mj-editor"), job: this.d.name, template, on_change: (_data, finished) => finished && this.show() });
+		this.editor = new workshop_repair.ReportEditor({ wrapper: this.body.find(".mj-editor"), job: this.d.name, template, section, on_change: (_data, finished) => finished && this.show() });
 	}
 	leave_report() {
 		if (this.editor && this.editor.dirty) frappe.confirm(__("Leave without saving this report?"), () => this.show());

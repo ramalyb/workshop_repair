@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 19:00:00.000000",
+ "creation": "2026-12-20 20:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -16,6 +16,7 @@
   "limit_text",
   "limit_label",
   "edit_limit",
+  "limit_optional",
   "limit_column",
   "carry",
   "in_group"
@@ -95,7 +96,14 @@
   {
    "fieldname": "edit_limit",
    "fieldtype": "Check",
-   "label": "Limit Entered on Report"
+   "label": "Limit Set per Part No",
+   "description": "A supervisor enters the limit on the report. It is kept for the part number."
+  },
+  {
+   "fieldname": "limit_optional",
+   "fieldtype": "Check",
+   "label": "Limit May Be Empty",
+   "depends_on": "edit_limit"
   },
   {
    "fieldname": "limit_column",
@@ -119,7 +127,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 19:00:00.000000",
+ "modified": "2026-12-20 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Repair Report Template Item",

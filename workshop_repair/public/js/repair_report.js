@@ -11,10 +11,27 @@ workshop_repair.read_photo = async function (file, max = 1600) {
 	return canvas.toDataURL("image/jpeg", 0.8);
 };
 
+// The same rule as on the server, so a wrong reading shows while the piece is still on the bench.
+workshop_repair.check_limit = function (r) {
+	const n = (v) => {
+		const t = String(v == null ? "" : v).trim().replace(/,/g, "");
+		return t && isFinite(t) ? Number(t) : null;
+	};
+	const low = n(r.min_value), high = n(r.max_value);
+	if (!["Number", "Range"].includes(r.kind) || !r.value || (low == null && high == null)) return null;
+	const readings = (r.kind === "Range" ? r.value.split(/\s+to\s+/i) : [r.value]).map((t) => t.trim()).filter(Boolean);
+	if (!readings.length || readings.some((t) => n(t) == null)) return null;
+	const above = high != null && readings.find((t) => n(t) > high), below = low != null && readings.find((t) => n(t) < low);
+	if (above) return { fail: true, text: __("{0} is above the limit of {1}", [above, r.max_value]) };
+	if (below) return { fail: true, text: __("{0} is below the limit of {1}", [below, r.min_value]) };
+	return { fail: false, text: __("Within the limit") };
+};
+
 // Fill-in form for one report. Used on the phone page and on the Repair Report form.
 workshop_repair.ReportEditor = class {
-	constructor({ wrapper, job, template, on_change }) {
-		Object.assign(this, { job, template, on_change });
+	constructor({ wrapper, job, template, section, on_change }) {
+		// With a section, only those readings are asked for, e.g. the leakage of a packing
+		Object.assign(this, { job, template, section, on_change });
 		this.body = $('<div class="wre"></div>').appendTo($(wrapper).empty());
 		this.body.on("click", "[data-do]", (e) => this[e.currentTarget.dataset.do](e.currentTarget));
 		this.body.on("input", "input,textarea", (e) => this.typed(e.currentTarget));
@@ -38,13 +55,16 @@ workshop_repair.ReportEditor = class {
 		const state = { "Not Started": __("Not started"), Draft: d.name ? __("Draft") : __("Not started"), Completed: __("Completed"), Approved: __("Approved") }[d.status];
 		const result = d.result ? `<span class="${d.result === "Fail" ? "wre-fail" : "wre-pass"}">${d.result === "Fail" ? __("Failed") : __("Passed")}</span>` : "";
 		let section = null, html = "";
+		const part = this.section;
 		d.rows.forEach((r, i) => {
+			if (part && r.section !== part) return;
 			if (r.section !== section) {
 				section = r.section;
 				html += `<h4>${esc(section)}</h4>`;
 			}
-			html += `<div class="wre-row"><div class="wre-label">${esc(r.label)}${r.unit ? ` (${esc(r.unit)})` : ""}${r.required && !this.locked ? ` <span class="req" title="${__("Required")}">*</span>` : ""}</div>${this.field(r, i)}</div>`;
+			html += `<div class="wre-row"><div class="wre-label">${esc(r.label)}${r.unit ? ` (${esc(r.unit)})` : ""}${r.required && !this.locked ? ` <span class="req" title="${__("Required")}">*</span>` : ""}</div>${this.field(r, i)}${this.verdict(r, i)}</div>`;
 		});
+		const failed = d.rows.filter((r) => r.outcome === "Fail" && !r.accepted_by && (!part || r.section === part));
 		const comments = d.comments
 			.map((c, i) => `<div class="wre-comment"><span>${esc(c)}</span>${this.locked ? "" : `<button type="button" class="btn btn-default btn-sm" data-do="remove_comment" data-i="${i}">${__("Remove")}</button>`}</div>`)
 			.join("");
@@ -60,10 +80,21 @@ workshop_repair.ReportEditor = class {
 		this.body.html(`<div style="display:flex;justify-content:space-between;gap:10px;margin:6px 0"><strong style="font-size:18px">${esc(d.template)}</strong><span>${state} ${result}</span></div>
 			${d.approver_name && d.status === "Approved" ? `<p class="text-muted">${__("Approved by {0}", [esc(d.approver_name)])}</p>` : ""}
 			${html}
-			<h4>${__("Comments")}</h4>${comments || (this.locked ? `<p class="text-muted">${__("None")}</p>` : "")}
+			${failed.length && d.name && !this.locked ? `<div class="wre-alert"><strong>${__("Failed: {0}", [failed.map((r) => esc(r.label)).join(", ")])}</strong><br>${__("Check the reading and test again if needed.")} ${d.can_approve ? "" : __("Otherwise a supervisor must accept the result.")}
+				${d.can_approve ? `<div style="margin-top:10px"><button type="button" class="opt" data-do="accept">${__("Accept failed result")}</button></div>` : ""}</div>` : ""}
+			${part ? (this.locked ? "" : `<div class="wre-actions"><button type="button" class="primary" data-do="save_section">${__("Save readings")}</button></div>`) : this.rest(comments, photos)}`);
+	}
+	rest(comments, photos) {
+		const d = this.data;
+		return `<h4>${__("Comments")}</h4>${comments || (this.locked ? `<p class="text-muted">${__("None")}</p>` : "")}
 			${this.locked ? "" : `<div class="wre-opts" style="margin-top:10px">${d.library.length ? `<button type="button" class="opt" data-do="pick_comments">${__("Choose comments")}</button>` : ""}<button type="button" class="opt" data-do="write_comment">${__("Write a comment")}</button></div>`}
 			${photos ? `<h4>${__("Pictures")}</h4><div class="wre-photos">${photos}</div>` : ""}
-			${this.locked ? "" : `<div class="wre-actions"><button type="button" data-do="save_draft">${__("Save draft")}</button><button type="button" class="primary" data-do="finish">${__("Complete report")}</button></div>`}`);
+			${this.locked ? "" : `<div class="wre-actions"><button type="button" data-do="save_draft">${__("Save draft")}</button><button type="button" class="primary" data-do="finish">${__("Complete report")}</button></div>`}`;
+	}
+	verdict(r, i) {
+		const check = this.locked ? null : workshop_repair.check_limit(r);
+		const accepted = r.accepted_by ? `<div class="wre-small" style="margin-top:4px">${__("Accepted by {0}: {1}", [this.esc(r.accepted_by), this.esc(r.accept_reason)])}</div>` : "";
+		return `<div data-check="${i}" role="status" class="${check ? (check.fail ? "wre-fail" : "wre-pass") : ""}" style="margin-top:6px">${check ? this.esc(check.text) : ""}</div>${accepted}`;
 	}
 	field(r, i) {
 		const esc = this.esc;
@@ -81,12 +112,15 @@ workshop_repair.ReportEditor = class {
 			return `<div class="wre-nums">${Array.from({ length: cint(r.options) }, (_x, n) => input(`n${n}`, list[n] || "", String(n + 1).padStart(2, "0"))).join("")}</div>`;
 		}
 		if (r.kind === "Text") return input("value", r.value);
-		const limit_name = r.limit_label ? __(r.limit_label) : null;
-		const limits = !r.edit_limit ? (r.limit ? `<div><div class="wre-small">${__("Accept limit")}</div><div style="min-height:44px;padding-top:10px">${esc(r.limit)}</div></div>` : "")
-			: r.limit_label ? input("max_value", r.max_value, limit_name) : input("min_value", r.min_value, __("Lowest accepted")) + input("max_value", r.max_value, __("Highest accepted"));
+		const limit_name = r.limit_label ? __(r.limit_label) : __("Accept limit");
+		const fixed = (text) => `<div><div class="wre-small">${limit_name}</div><div style="min-height:44px;padding-top:10px">${text}</div></div>`;
+		const limits = r.edit_limit && this.data.can_set_limits
+			? r.limit_label ? input("max_value", r.max_value, limit_name)
+				: `</div><div class="wre-two" style="margin-top:8px">${input("nominal", r.nominal, __("Limit: size"))}${input("minus", r.minus, __("Minus"))}${input("plus", r.plus, __("Plus"))}`
+			: r.limit ? fixed(esc(r.limit)) : r.edit_limit && !r.limit_optional ? fixed(`<span class="text-muted">${__("Not set. Ask a supervisor.")}</span>`) : "";
 		const range = r.kind === "Range" ? (r.value || "").split(/\s+to\s+/i) : null;
 		const main = range ? input("from", range[0] || "", __("Lowest measured")) + input("to", range[1] || "", __("Highest measured")) : input("value", r.value, r.limit || r.edit_limit ? __("Measured") : "");
-		return `<div class="wre-two">${main}${limits}</div>${r.outcome ? `<div class="${r.outcome === "Fail" ? "wre-fail" : "wre-pass"}" style="margin-top:6px">${r.outcome === "Fail" ? __("Outside the limit") : __("Within the limit")}</div>` : ""}`;
+		return `<div class="wre-two">${main}${limits}</div>`;
 	}
 	typed(el) {
 		const r = this.data.rows[el.dataset.i], part = el.dataset.part;
@@ -98,6 +132,17 @@ workshop_repair.ReportEditor = class {
 		} else if (part[0] === "n" && part !== "name") {
 			r.value = this.body.find(`input[data-i="${el.dataset.i}"]`).toArray().map((x) => x.value.replace(/\|/g, "").trim()).join("|").replace(/\|+$/, "");
 		} else r[part] = el.value;
+		if (["max_value", "nominal", "minus", "plus"].includes(part)) {
+			r.limit_changed = true;
+			if (part !== "max_value") {
+				const v = (p) => Math.abs(flt(r[p] || 0)), digits = Math.max(...["nominal", "minus", "plus"].map((p) => (String(r[p] || "").split(".")[1] || "").length));
+				const known = r.nominal && (r.minus || r.plus);
+				r.min_value = known ? (flt(r.nominal, 9) - v("minus")).toFixed(digits) : "";
+				r.max_value = known ? (flt(r.nominal, 9) + v("plus")).toFixed(digits) : "";
+			}
+		}
+		const check = workshop_repair.check_limit(r);
+		this.body.find(`[data-check="${el.dataset.i}"]`).attr("class", check ? (check.fail ? "wre-fail" : "wre-pass") : "").text(check ? check.text : "");
 	}
 	choose(el) {
 		const r = this.data.rows[el.dataset.i], v = el.dataset.v;
@@ -148,14 +193,14 @@ workshop_repair.ReportEditor = class {
 		list.on("change", "input", (e) => (e.target.checked ? chosen.add(d.library[e.target.dataset.i]) : chosen.delete(d.library[e.target.dataset.i])));
 		dialog.show();
 	}
-	async send(finish) {
+	async send(finish, section) {
 		if (this.busy) return false;
 		this.busy = true;
 		this.body.find("button").prop("disabled", true);
 		const d = this.data;
 		try {
-			const values = d.rows.map(({ section, label, value, min_value, max_value }) => ({ section, label, value, min_value, max_value }));
-			const { message } = await frappe.call({ method: "workshop_repair.reports.save_report", type: "POST", args: { job: this.job, template: this.template, values: JSON.stringify(values), comments: JSON.stringify(d.comments), finish: finish ? 1 : 0 } });
+			const values = d.rows.map((r) => ({ section: r.section, label: r.label, value: r.value, ...(r.limit_changed ? { limit: { nominal: r.nominal, minus: r.minus, plus: r.plus, max_value: r.max_value } } : {}) }));
+			const { message } = await frappe.call({ method: "workshop_repair.reports.save_report", type: "POST", args: { job: this.job, template: this.template, values: JSON.stringify(values), comments: JSON.stringify(d.comments), finish: finish ? 1 : 0, ...(section ? { section } : {}) } });
 			if (!message) return false;
 			this.set(message);
 			return true;
@@ -171,6 +216,21 @@ workshop_repair.ReportEditor = class {
 			frappe.show_alert({ message: __("Draft saved"), indicator: "blue" });
 			this.on_change && this.on_change(this.data, false);
 		}
+	}
+	async save_section() {
+		if (!(await this.send(false, this.section))) return;
+		const failed = this.data.rows.some((r) => r.section === this.section && r.outcome === "Fail" && !r.accepted_by);
+		frappe.show_alert({ message: failed ? __("Saved, but a reading is outside the limit") : __("Readings saved"), indicator: failed ? "orange" : "green" });
+		if (!failed && this.on_change) this.on_change(this.data, true);
+	}
+	accept() {
+		if (this.dirty) return frappe.msgprint(__("Save your changes first"));
+		workshop_repair.ask_reason(async (reason) => {
+			const { message } = await frappe.call({ method: "workshop_repair.reports.accept_failed", type: "POST", freeze: true, args: { job: this.job, template: this.template, reason } });
+			if (!message) return;
+			this.set(message);
+			this.on_change && this.on_change(this.data, false);
+		});
 	}
 	async finish() {
 		if (await this.send(true)) {
@@ -198,6 +258,10 @@ workshop_repair.ReportEditor = class {
 		};
 		input.click();
 	}
+};
+
+workshop_repair.ask_reason = function (done) {
+	frappe.prompt({ fieldname: "reason", label: __("Why is the failed result accepted?"), fieldtype: "Small Text", reqd: 1, description: __("Kept in the system with your name. It is not printed on the report.") }, ({ reason }) => void done(reason), __("Accept failed result"), __("Accept"));
 };
 
 workshop_repair.print_reports = function (template, jobs, layout) {
@@ -233,14 +297,17 @@ workshop_repair.project_reports = async function (project) {
 				const t = find(dialog.get_value("template"));
 				const names = ticked().map((j) => t.reports[j]).filter((r) => r?.status === "Completed");
 				if (!names.length) return frappe.msgprint(__("Tick at least one completed report that is not approved yet"));
-				const failed = names.filter((r) => r.result === "Fail").map((r) => r.repair_job);
-				const approve = async () => {
-					await frappe.call({ method: "workshop_repair.reports.approve", type: "POST", freeze: true, args: { reports: JSON.stringify(names.map((r) => r.name)) } });
+				const failed = names.filter((r) => r.open_failures).map((r) => r.repair_job);
+				const approve = async (reason) => {
+					await frappe.call({ method: "workshop_repair.reports.approve", type: "POST", freeze: true, args: { reports: JSON.stringify(names.map((r) => r.name)), reason } });
 					names.forEach((r) => (r.status = "Approved"));
 					draw();
 					frappe.show_alert({ message: __("{0} reports approved", [names.length]), indicator: "green" });
 				};
-				if (failed.length) frappe.confirm(__("These have a failed result: {0}. Approve anyway?", [failed.join(", ")]), approve);
+				if (failed.length) {
+					frappe.show_alert({ message: __("Failed result: {0}", [failed.join(", ")]), indicator: "orange" }, 10);
+					workshop_repair.ask_reason(approve);
+				}
 				else approve();
 			},
 		} : {}),
