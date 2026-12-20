@@ -1,5 +1,5 @@
 {
- "creation": "2026-12-20 16:00:00.000000",
+ "creation": "2026-12-20 18:00:00.000000",
  "custom_format": 1,
  "disabled": 0,
  "doc_type": "Material Receiving",
@@ -9,7 +9,7 @@
  "html": "<h3 style=\"margin:0 0 10px\">{{ _(\"Material Receipt\") }} {{ doc.name }}</h3>\n<table style=\"width:100%;margin-bottom:12px\"><tr><td>{{ _(\"Customer\") }}: <b>{{ doc.customer }}</b></td><td>{{ _(\"Received on\") }}: {{ doc.get_formatted(\"receiving_date\") }}</td></tr>\n<tr><td>{{ _(\"Job\") }}: <b>{{ doc.project }}</b></td><td>{{ _(\"Your delivery note\") }}: {{ doc.customer_delivery_note or \"\" }}</td></tr></table>\n<table class=\"table table-bordered\"><thead><tr><th>#</th><th>{{ _(\"Material Job No\") }}</th><th>{{ _(\"Material\") }}</th><th>{{ _(\"Part No\") }}</th><th>{{ _(\"Previous Job No\") }}</th><th>{{ _(\"Compressor\") }}</th><th>{{ _(\"Condition\") }}</th></tr></thead><tbody>\n{% for d in doc.items %}<tr><td>{{ d.idx }}</td><td><b>{{ d.engraved_job_no or \"\" }}</b></td><td>{{ d.repair_type }}</td><td>{{ d.item_code or \"\" }}</td><td>{{ d.previous_job or d.old_engraving or \"\" }}</td><td>{{ d.compressor or \"\" }}</td><td>{{ d.condition or \"\" }}</td></tr>{% endfor %}</tbody></table>\n<p>{{ _(\"Total pieces\") }}: <b>{{ doc.total_qty }}</b></p>{% if doc.notes %}<p>{{ doc.notes }}</p>{% endif %}\n<table style=\"width:100%;margin-top:50px\"><tr><td style=\"width:50%\">{{ _(\"Delivered by\") }}: ______________________</td><td>{{ _(\"Received by\") }}: ______________________</td></tr></table>",
  "idx": 0,
  "line_breaks": 0,
- "modified": "2026-12-20 16:00:00.000000",
+ "modified": "2026-12-20 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Material Receiving Receipt",

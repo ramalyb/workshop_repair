@@ -9,6 +9,7 @@ frappe.ui.form.on("Project", {
 		if (frappe.model.can_create("Material Receiving")) {
 			frm.add_custom_button(__("Receive Materials"), () => frappe.new_doc("Material Receiving", { project: frm.doc.name }), __("Repair Jobs"));
 		}
+		frm.add_custom_button(__("Inspection and Test Reports"), () => void workshop_repair.project_reports(frm.doc.name), __("Repair Jobs"));
 		load_jobs(frm);
 	},
 });

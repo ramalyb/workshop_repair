@@ -2,3 +2,4 @@
 
 [post_model_sync]
 workshop_repair.patches.v0_2.engraved_numbers
+workshop_repair.patches.v0_4.report_templates

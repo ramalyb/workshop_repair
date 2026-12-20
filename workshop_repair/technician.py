@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, flt, get_datetime, getdate, now_datetime, today
 
-from workshop_repair import kits
+from workshop_repair import kits, reports
 from workshop_repair.details import FIELDS
 from workshop_repair.workshop_repair.doctype.repair_job.repair_job import CLOSED_TASK, refresh_job
 
@@ -100,7 +100,7 @@ def job_detail(job):
 		"last_inspection_task": bool(current and current["stage"] == "Inspection" and len([t for t in tasks if t["stage"] == "Inspection" and not t["done"]]) == 1),
 		"can_work": bool(current and (doc.status in ("Repair", "Testing") or (doc.status == "Inspection" and current["stage"] == "Inspection"))),
 		"can_reject": doc.status in ("Repair", "Testing"),
-		"pick_mode": kits.pick_mode(doc),
+		"pick_mode": kits.pick_mode(doc), "reports": reports.reports_of(doc), "blocking": [r["template"] for r in reports.blocking_reports(doc)],
 		"spares": [{"row": d.name, "kit": bool(kits.kit_info(d.spare)[0]), "spare": d.spare, "name": d.spare_name or d.spare, "qty": d.qty, "used": d.used_qty} for d in doc.spares],
 		"photos": frappe.get_all("File", {"attached_to_doctype": "Repair Job", "attached_to_name": doc.name}, pluck="file_url", order_by="creation desc", limit=12),
 		"employee": bool(me),
@@ -273,18 +273,22 @@ def set_used(job, row, qty):
 	return job_detail(job)
 
 
-@frappe.whitelist(methods=["POST"])
-def add_photo(job, data):
+def read_photo(data, name, doctype, docname):
 	from frappe.utils.file_manager import save_file
 
-	doc = open_job(job)
 	header, _sep, body = (data or "").partition(",")
 	if header != "data:image/jpeg;base64" or len(body) > 8_000_000:
 		frappe.throw(_("The photo could not be read"))
 	content = base64.b64decode(body, validate=True)
 	if not content.startswith(b"\xff\xd8"):
 		frappe.throw(_("The photo could not be read"))
-	save_file(f"{doc.name}-{now_datetime():%Y%m%d-%H%M%S}.jpg", content, "Repair Job", doc.name, is_private=1)
+	return save_file(f"{name}-{now_datetime():%Y%m%d-%H%M%S}.jpg", content, doctype, docname, is_private=1)
+
+
+@frappe.whitelist(methods=["POST"])
+def add_photo(job, data):
+	doc = open_job(job)
+	read_photo(data, doc.name, "Repair Job", doc.name)
 	return job_detail(job)
 
 

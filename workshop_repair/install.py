@@ -1,3 +1,5 @@
+import json
+
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
@@ -93,6 +95,7 @@ def create_defaults():
 			}).insert(ignore_permissions=True)
 
 	create_lists()
+	create_report_templates()
 	settings = frappe.get_single("Workshop Repair Settings")
 	if not settings.activity_type:
 		settings.project_prefix = settings.project_prefix or "ASP"
@@ -101,6 +104,17 @@ def create_defaults():
 		settings.price_list = frappe.db.get_single_value("Selling Settings", "selling_price_list")
 		settings.flags.ignore_mandatory = True
 		settings.save(ignore_permissions=True)
+
+
+def create_report_templates():
+	"""Starting forms only. An existing template is never overwritten."""
+	with open(frappe.get_app_path("workshop_repair", "report_templates.json"), encoding="utf-8") as source:
+		templates = json.load(source)
+	for data in templates:
+		if frappe.db.exists("Repair Report Template", data["template"]) or not frappe.db.exists("Repair Type", data["repair_type"]):
+			continue
+		doc = {k: v for k, v in data.items() if k not in ("template", "comments")}
+		frappe.get_doc({"doctype": "Repair Report Template", "template_name": data["template"], "enabled": 1, "comments": [{"comment": c} for c in data["comments"]], **doc}).insert(ignore_permissions=True)
 
 
 def create_lists():

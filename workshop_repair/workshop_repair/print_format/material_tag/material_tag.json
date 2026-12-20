@@ -1,5 +1,5 @@
 {
- "creation": "2026-12-20 16:00:00.000000",
+ "creation": "2026-12-20 18:00:00.000000",
  "custom_format": 1,
  "disabled": 0,
  "doc_type": "Workshop Material",
@@ -9,7 +9,7 @@
  "html": "<style>.print-format{padding:4mm}</style>\n<table style=\"width:90mm\"><tr><td style=\"width:34mm\"><img src=\"{{ material_qr(doc.engraved_job_no or doc.name) }}\" style=\"width:32mm;height:32mm\"></td>\n<td style=\"vertical-align:middle\"><div style=\"font-size:18pt;font-weight:bold\">{{ doc.engraved_job_no or doc.name }}</div><div>{{ doc.repair_type }}{% if doc.item_code %}, {{ doc.item_code }}{% endif %}</div><div>{{ doc.customer }}</div>{% if doc.compressor_tag_no %}<div>{{ doc.compressor_tag_no }}</div>{% endif %}</td></tr></table>",
  "idx": 0,
  "line_breaks": 0,
- "modified": "2026-12-20 16:00:00.000000",
+ "modified": "2026-12-20 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Material Tag",

@@ -1,0 +1,123 @@
+{
+ "actions": [],
+ "creation": "2026-12-20 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section",
+  "label",
+  "kind",
+  "options",
+  "unit",
+  "value",
+  "min_value",
+  "max_value",
+  "limit_text",
+  "limit_label",
+  "outcome",
+  "required",
+  "edit_limit",
+  "limit_column",
+  "carry",
+  "in_group"
+ ],
+ "fields": [
+  {
+   "fieldname": "section",
+   "fieldtype": "Data",
+   "label": "Section",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Label",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Data",
+   "label": "Kind"
+  },
+  {
+   "fieldname": "options",
+   "fieldtype": "Small Text",
+   "label": "Options"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit"
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Small Text",
+   "label": "Value",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "min_value",
+   "fieldtype": "Data",
+   "label": "Lowest"
+  },
+  {
+   "fieldname": "max_value",
+   "fieldtype": "Data",
+   "label": "Highest"
+  },
+  {
+   "fieldname": "limit_text",
+   "fieldtype": "Data",
+   "label": "Limit Shown"
+  },
+  {
+   "fieldname": "limit_label",
+   "fieldtype": "Data",
+   "label": "Limit Label"
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Data",
+   "label": "Outcome",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "required",
+   "fieldtype": "Check",
+   "label": "Required"
+  },
+  {
+   "fieldname": "edit_limit",
+   "fieldtype": "Check",
+   "label": "Edit Limit"
+  },
+  {
+   "fieldname": "limit_column",
+   "fieldtype": "Check",
+   "label": "Limit Column"
+  },
+  {
+   "fieldname": "carry",
+   "fieldtype": "Check",
+   "label": "Carry"
+  },
+  {
+   "fieldname": "in_group",
+   "fieldtype": "Check",
+   "label": "In Group"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Workshop Repair",
+ "name": "Repair Report Result",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

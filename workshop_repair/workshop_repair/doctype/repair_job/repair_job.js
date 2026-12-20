@@ -9,6 +9,7 @@ frappe.ui.form.on("Repair Job", {
 		const color = { Ready: "green", "Return Unrepaired": "red", Delivered: "gray", Cancelled: "gray" }[d.status];
 		frm.page.set_indicator(__(d.status), color || (d.status.startsWith("Waiting") ? "orange" : "blue"));
 		show_tasks(frm);
+		show_reports(frm);
 		const unpriced = (d.spares || []).filter((r) => flt(r.qty) && !flt(r.rate));
 		if (unpriced.length && d.unit_price !== undefined) {
 			frm.dashboard.set_headline_alert(__("No selling price, counted as zero: {0}", [unpriced.map((r) => frappe.utils.escape_html(r.spare_name || r.spare)).join(", ")]), "orange");
@@ -72,6 +73,30 @@ function ask(frm, method, message) {
 	frappe.confirm(message, async () => {
 		await frappe.call({ method: `workshop_repair.project.${method}`, args: { job: frm.doc.name }, type: "POST", freeze: true });
 		frm.reload_doc();
+	});
+}
+
+async function show_reports(frm) {
+	const name = frm.doc.name;
+	const { message } = await frappe.call("workshop_repair.project.get_job_reports", { job: name });
+	if (frm.doc.name !== name || !message) return;
+	const esc = frappe.utils.escape_html;
+	const wrapper = frm.get_field("reports_html").$wrapper.empty();
+	if (!message.length) return;
+	const workshop = frappe.user.has_role(["Workshop Technician", "Workshop Supervisor", "System Manager"]);
+	wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered"><thead><tr><th>${__("Report")}</th><th>${__("Status")}</th><th>${__("Result")}</th><th></th></tr></thead><tbody>${message
+		.map((r, i) => `<tr><td>${r.name ? `<a href="${frappe.utils.get_form_link("Repair Report", r.name)}">${esc(r.template)}</a>` : esc(r.template)}${r.required ? ` <span class="text-muted">${__("needed before delivery")}</span>` : ""}</td>
+		<td>${__(r.status)}</td><td>${r.result ? `<span class="${r.result === "Fail" ? "wre-fail" : "wre-pass"}">${r.result === "Fail" ? __("Failed") : __("Passed")}</span>` : ""}</td>
+		<td>${workshop && !r.name ? `<button class="btn btn-xs btn-default" data-fill="${i}">${__("Fill in")}</button>` : ""}</td></tr>`)
+		.join("")}</tbody></table></div>`);
+	wrapper.off("click").on("click", "[data-fill]", (e) => {
+		const template = message[e.currentTarget.dataset.fill].template;
+		const dialog = new frappe.ui.Dialog({ title: `${name}: ${template}`, size: "large", fields: [{ fieldname: "html", fieldtype: "HTML" }] });
+		dialog.show();
+		new workshop_repair.ReportEditor({ wrapper: dialog.fields_dict.html.$wrapper, job: name, template, on_change: (_d, finished) => {
+			if (finished) dialog.hide();
+			frm.reload_doc();
+		} });
 	});
 }
 

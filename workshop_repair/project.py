@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, getdate, today
 
-from workshop_repair import kits
+from workshop_repair import kits, reports
 from workshop_repair.workshop_repair.doctype.repair_job.repair_job import (
 	is_stock_item,
 	refresh_job,
@@ -118,6 +118,7 @@ def new_quotation(project, jobs, extra=False):
 		unpriced += [f"{job.name}: {d.spare_name or d.spare}" for d in extras or job.spares if flt(d.qty) and not flt(d.rate)]
 		doc.append("items", service_row(job, rate, doc.conversion_rate, extras))
 	doc.run_method("calculate_taxes_and_totals")
+	reports.warn_about_gaps([job.name for job in jobs])
 	if unpriced:
 		frappe.msgprint([frappe.utils.escape_html(d) for d in unpriced], title=_("Quoted at zero: these spares have no selling price"), indicator="orange", as_list=True)
 	return doc
@@ -357,3 +358,10 @@ def get_tasks(job):
 	for t in tasks:
 		t.hours, t.technician_name = flt(hours.get(t.name)), names.get(t.wr_technician)
 	return tasks
+
+
+@frappe.whitelist()
+def get_job_reports(job):
+	doc = frappe.get_doc("Repair Job", job)
+	doc.check_permission("read")
+	return reports.reports_of(doc)

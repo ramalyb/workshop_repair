@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 16:00:00.000000",
+ "creation": "2026-12-20 18:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -35,6 +35,8 @@
   "goods_item",
   "s_tasks",
   "tasks_html",
+  "s_rep",
+  "reports_html",
   "s_insp",
   "inspection_result",
   "inspected_on",
@@ -283,6 +285,16 @@
    "label": "Tasks"
   },
   {
+   "fieldname": "s_rep",
+   "fieldtype": "Section Break",
+   "label": "Reports"
+  },
+  {
+   "fieldname": "reports_html",
+   "fieldtype": "HTML",
+   "label": "Reports"
+  },
+  {
    "fieldname": "s_insp",
    "fieldtype": "Section Break",
    "label": "Inspection"
@@ -475,7 +487,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 16:00:00.000000",
+ "modified": "2026-12-20 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Repair Job",

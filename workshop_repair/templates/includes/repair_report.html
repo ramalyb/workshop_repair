@@ -1,0 +1,32 @@
+{% if first %}{% include "workshop_repair/templates/includes/report_styles.html" %}{% endif %}
+{%- macro cell(label, value) -%}<td class="lab" style="width:15%">{{ label }}</td><td style="width:18.3%">{{ (value or "")|e }}</td>{%- endmacro -%}
+{%- set h = r.head -%}
+<div class="wr" {% if not first %}style="page-break-before:always"{% endif %}>
+{% with title = r.form.title %}{% include "workshop_repair/templates/includes/report_head.html" %}{% endwith %}
+{% if r.doc.status != "Approved" %}<div class="draft">{{ _("Not approved yet") if r.doc.status == "Completed" else _("Draft") }}</div>{% endif %}
+<table style="margin-top:6px">
+<tr>{{ cell(_("Project No"), h.project) }}{{ cell(_("Job No"), h.job) }}{{ cell(_("Date"), r.date) }}</tr>
+<tr>{{ cell(_("Customer"), h.customer) }}{{ cell(_("Customer PO"), h.po) }}{{ cell(_("Previous Job No"), h.previous) }}</tr>
+<tr>{{ cell(_("Equipment Make"), h.compressor_make) }}{{ cell(_("Equipment Model"), h.compressor_model) }}{{ cell(_("Serial No"), h.compressor_serial_no) }}</tr>
+<tr>{{ cell(_("Tag / Unit No"), h.compressor_tag_no) }}{{ cell(_("Type"), h.valve_type) }}{{ cell(_("Stage"), h.stage) }}</tr>
+<tr>{{ cell(_("Part No"), h.item_code) }}{{ cell(_("Hoerbiger P/N"), h.hoerbiger_material_no) }}{{ cell(_("OEM No"), h.oem_material_no) }}</tr>
+</table>
+{% for s in r.sections %}
+<table><tr><td class="sec" colspan="4">{{ (s.title or "")|e }}</td></tr>
+{% set checks = s.rows|selectattr("kind", "equalto", "Check")|list|length %}
+{% if checks %}<tr><td class="lab mid" style="width:6%">{{ _("No.") }}</td><td class="lab" colspan="2">{{ _("Test requirement") }}</td><td class="lab mid" style="width:14%">{{ _("Result") }}</td></tr>{% endif %}
+{% for d in s.rows %}
+{% if d.kind == "Check" %}<tr><td class="mid">{{ loop.index }}</td><td colspan="2">{{ d.label|e }}</td><td class="mid {{ 'fail' if d.outcome == 'Fail' else 'ok' if d.outcome == 'Pass' }}" style="font-family:'DejaVu Sans',Arial,sans-serif">{{ d.value|e }}</td></tr>
+{% elif d.kind == "Ticks" %}<tr><td class="lab" style="width:26%">{{ d.label|e }}</td><td colspan="3">{% for o in d.options %}<span class="tick"><span class="box" style="font-family:'DejaVu Sans',Arial,sans-serif">{% if o in d.ticked %}✓{% else %}&nbsp;{% endif %}</span>{% if o in d.ticked %}<b>{{ o|e }}</b>{% else %}{{ o|e }}{% endif %}</span> {% endfor %}</td></tr>
+{% elif d.kind == "Numbered" %}{% if d.numbers %}<tr><td class="lab" style="width:26%">{{ d.label|e }}</td><td colspan="3">{% for n in d.numbers %}{% if n %}<span class="tick"><b>{{ "%02d"|format(loop.index) }}</b>: {{ n|e }}</span> {% endif %}{% endfor %}</td></tr>{% endif %}
+{% else %}<tr><td class="lab" style="width:26%">{{ d.label|e }}{% if d.unit %} ({{ d.unit|e }}){% endif %}</td><td style="width:32%" {% if not d.limit %}colspan="3"{% endif %} class="{{ 'fail' if d.outcome == 'Fail' }}">{{ d.value|e }}</td>
+{% if d.limit %}<td class="lab" style="width:16%">{{ (d.limit_label or _("Accept limit"))|e }}</td><td>{{ d.limit|e }}{% if d.outcome %} &nbsp;<span class="{{ 'fail' if d.outcome == 'Fail' else 'ok' }}">{{ _("Failed") if d.outcome == "Fail" else _("Passed") }}</span>{% endif %}</td>{% endif %}</tr>{% endif %}
+{% endfor %}</table>
+{% endfor %}
+{% if r.tests %}<table><tr><td class="sec" colspan="4">{{ _("Leak test") }}</td></tr>{% for t in r.tests %}<tr><td class="lab" style="width:26%">{{ t.label|e }} ({{ (t.unit or "")|e }})</td><td style="width:24%">{{ t.value|e }}</td><td style="width:25%">{{ _("Allowable") }}: {{ t.limit|e }}</td>
+<td><span class="{{ 'fail' if t.outcome == 'Fail' else 'ok' }}">{{ (_("Failed") if t.outcome == "Fail" else _("Passed")) if t.outcome }}</span> {{ _("Tested by") }}: {{ (t.by or "")|e }}</td></tr>{% endfor %}</table>{% endif %}
+{% if r.form.stage == "Final" and h.parts %}<table><tr><td class="sec">{{ _("Parts replaced") }}</td></tr><tr><td>{{ h.parts|join(", ")|e }}</td></tr></table>{% endif %}
+{% if r.doc.comments %}<table><tr><td class="sec">{{ _("Service comments") }}</td></tr>{% for c in r.doc.comments %}<tr><td>{{ c.comment|e }}</td></tr>{% endfor %}</table>{% endif %}
+{% if r.photos %}<table><tr><td class="sec" colspan="2">{{ _("Pictures") }}</td></tr>{% for pair in r.photos|batch(2) %}<tr>{% for p in pair %}<td class="mid" style="width:50%" {% if pair|length == 1 %}colspan="2"{% endif %}>{% if p.src %}<img class="shot" src="{{ p.src }}">{% endif %}<br>{{ p.slot|e }}</td>{% endfor %}</tr>{% endfor %}</table>{% endif %}
+{% with doc = r.doc, form = r.form, prepared = (r.doc.prepared_by or ""), date = r.date, approved_on = r.approved_on %}{% include "workshop_repair/templates/includes/report_sign.html" %}{% endwith %}
+</div>

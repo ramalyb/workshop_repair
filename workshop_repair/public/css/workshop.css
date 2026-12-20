@@ -1,0 +1,27 @@
+.wre{max-width:640px;margin:0 auto;font-size:15px}
+.wre h4{font-size:15px;font-weight:600;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid #0A4F96}
+.wre-row{padding:10px 0;border-bottom:1px solid var(--border-color)}
+.wre-label{font-weight:500;margin-bottom:6px}
+.wre-label .req{color:#B3261E}
+.wre-opts{display:flex;flex-wrap:wrap;gap:8px}
+.wre button.opt{min-height:44px;padding:6px 14px;border-radius:8px;border:1.5px solid #8A98A3;background:var(--card-bg);color:var(--text-color);font-weight:500}
+.wre button.opt[aria-pressed=true]{background:#15212B;border-color:#15212B;color:#fff}
+.wre button.opt.bad[aria-pressed=true]{background:#B3261E;border-color:#B3261E}
+.wre input[type=text],.wre textarea{width:100%;min-height:44px;border:1.5px solid #8A98A3;border-radius:8px;padding:8px 12px;font-size:16px;background:var(--card-bg);color:var(--text-color)}
+.wre-two{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.wre-two>div{flex:1 1 110px}
+.wre-small{color:var(--text-muted);font-size:13px;margin-bottom:3px}
+.wre-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.wre-fail{color:#B3261E;font-weight:600}
+.wre-pass{color:#1B6E3A;font-weight:600}
+[data-theme=dark] .wre-fail{color:#FF9A92}
+[data-theme=dark] .wre-pass{color:#7FD6A0}
+.wre-comment{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border-color)}
+.wre-comment span{flex:1}
+.wre-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.wre-photo{border:1.5px dashed #8A98A3;border-radius:8px;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;background:var(--card-bg);color:var(--text-color);width:100%}
+.wre-photo img{max-width:100%;max-height:130px;border-radius:6px;margin-bottom:6px}
+.wre-actions{display:flex;gap:10px;margin:22px 0 10px}
+.wre-actions button{flex:1;min-height:52px;border-radius:8px;font-size:16px;font-weight:600;border:1.5px solid #8A98A3;background:var(--card-bg);color:var(--text-color)}
+.wre-actions button.primary{background:#0A4F96;border-color:#0A4F96;color:#fff}
+.wre button:focus-visible{outline:3px solid #F08A24;outline-offset:2px}

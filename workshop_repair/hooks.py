@@ -6,15 +6,17 @@ app_email = "dev@example.com"
 app_license = "mit"
 required_apps = ["erpnext"]
 
-app_include_js = "/assets/workshop_repair/js/workshop_details.js"
+app_include_js = ["/assets/workshop_repair/js/workshop_details.js", "/assets/workshop_repair/js/repair_report.js"]
 
 extend_bootinfo = "workshop_repair.events.boot"
 
-doctype_js = {"Project": "public/js/project.js"}
+app_include_css = "/assets/workshop_repair/css/workshop.css"
+
+doctype_js = {"Project": "public/js/project.js", "Quotation": "public/js/quotation.js"}
 
 override_doctype_dashboards = {"Project": "workshop_repair.events.project_dashboard"}
 
-jinja = {"methods": ["workshop_repair.events.material_qr"]}
+jinja = {"methods": ["workshop_repair.events.material_qr", "workshop_repair.reports.repair_report_html"]}
 
 _sales = {
 	"on_update": "workshop_repair.events.sync_jobs",
@@ -27,7 +29,7 @@ doc_events = {
 	"Item": {"validate": "workshop_repair.kits.validate_item"},
 	"Project": {"validate": "workshop_repair.events.project_validate"},
 	"Task": {"on_update": "workshop_repair.events.task_on_update"},
-	"Quotation": _sales,
+	"Quotation": {**_sales, "on_submit": ["workshop_repair.events.sync_jobs", "workshop_repair.reports.quotation_on_submit"]},
 	"Sales Order": {
 		**_sales,
 		"validate": "workshop_repair.events.sales_order_validate",

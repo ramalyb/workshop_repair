@@ -1,0 +1,4 @@
+<table class="plain"><tr><td style="width:34%">{% if brand.logo %}<img src="{{ brand.logo }}" style="max-height:46px;max-width:210px">{% endif %}</td>
+<td class="mid" style="width:38%;font-weight:bold;color:#17375E">{{ (brand.tagline or "")|e }}</td>
+<td style="width:28%;text-align:right">{% if brand.principal %}<img src="{{ brand.principal }}" style="max-height:40px;max-width:170px">{% endif %}</td></tr></table>
+<div class="bar">{{ title|e }}</div>

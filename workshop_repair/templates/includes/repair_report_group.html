@@ -1,0 +1,33 @@
+{% if first %}{% include "workshop_repair/templates/includes/report_styles.html" %}{% endif %}
+{%- macro cell(label, value) -%}<td class="lab" style="width:14%">{{ label }}</td><td style="width:36%">{{ (value or "")|e }}</td>{%- endmacro -%}
+{%- macro mark(c) -%}{% if c %}<span {% if c.outcome == "Fail" %}class="fail"{% endif %}>{{ c.value|e }}</span>{% endif %}{%- endmacro -%}
+{% for chunk in chunks %}
+<div class="wr" {% if not loop.first %}style="page-break-before:always"{% endif %}>
+{% with title = form.title %}{% include "workshop_repair/templates/includes/report_head.html" %}{% endwith %}
+{% if not approved %}<div class="draft">{{ _("Not approved yet") }}</div>{% endif %}
+<table style="margin-top:6px"><tr>{{ cell(_("Project No"), same("project")) }}{{ cell(_("Customer"), same("customer")) }}</tr>
+<tr>{{ cell(_("Date"), date) }}{{ cell(_("Customer PO"), same("po")) }}</tr>
+<tr>{{ cell(_("Equipment"), same("compressor_make")) }}{{ cell(_("Model"), same("compressor_model")) }}</tr>
+<tr>{{ cell(_("Tag / Unit No"), same("compressor_tag_no")) }}{{ cell(_("Quantity"), reports|length) }}</tr></table>
+{% if columns %}
+<table><tr><td class="lab" style="width:28%">{{ _("Job No") }}</td>{% for r in chunk %}<td class="lab mid">{{ r.head.job|e }}</td>{% endfor %}</tr>
+{% for label, field in ((_("Previous Job No"), "previous"), (_("Part No"), "item_code"), (_("Hoerbiger P/N"), "hoerbiger_material_no"), (_("Type"), "valve_type"), (_("Stage"), "stage")) %}<tr><td class="lab">{{ label }}</td>{% for r in chunk %}<td class="mid">{{ (r.head.get(field) or "")|e }}</td>{% endfor %}</tr>{% endfor %}
+{% set ns = namespace(section=None) %}
+{% for line in lines %}{% if line.section != ns.section %}{% set ns.section = line.section %}<tr><td class="sec" colspan="{{ chunk|length + 1 }}">{{ (line.section or "")|e }}</td></tr>{% endif %}
+<tr><td class="lab">{{ line.label|e }}{% if line.unit %} ({{ line.unit|e }}){% endif %}{% if line.limit %}<br><span style="font-weight:normal">{{ _("Limit") }}: {{ line.limit|e }}</span>{% endif %}</td>{% for r in chunk %}<td class="mid" style="font-family:'DejaVu Sans',Arial,sans-serif">{{ mark(r.cells.get(line.key)) }}</td>{% endfor %}</tr>{% endfor %}</table>
+{% else %}
+<table><tr><th class="lab mid">{{ _("No.") }}</th><th class="lab">{{ _("Job No") }}</th><th class="lab">{{ _("Part No") }}</th><th class="lab">{{ _("Hoerbiger P/N") }}</th><th class="lab">{{ _("Type") }}</th>
+{% for line in lines %}<th class="lab mid">{{ line.label|e }}{% if line.unit %} ({{ line.unit|e }}){% endif %}</th>{% if line.limit_column %}<th class="lab mid">{{ (line.limit_label or _("Limit"))|e }}{% if line.unit %} ({{ line.unit|e }}){% endif %}</th>{% endif %}{% endfor %}<th class="lab mid">{{ _("Status") }}</th><th class="lab">{{ _("Tested by") }}</th></tr>
+{% set start = (loop.index0 * 18) %}
+{% for r in chunk %}<tr><td class="mid">{{ start + loop.index }}</td><td style="white-space:nowrap"><b>{{ r.head.job|e }}</b></td><td>{{ (r.head.item_code or "")|e }}</td><td>{{ (r.head.hoerbiger_material_no or "")|e }}</td><td>{{ (r.head.valve_type or "")|e }}</td>
+{% for line in lines %}{% set c = r.cells.get(line.key) %}<td class="mid">{{ mark(c) }}</td>{% if line.limit_column %}<td class="mid">{{ (c.limit if c else "")|e }}</td>{% endif %}{% endfor %}
+<td class="mid {{ 'fail' if r.doc.result == 'Fail' else 'ok' }}">{{ (_("Failed") if r.doc.result == "Fail" else _("Passed")) if r.doc.result }}</td><td>{{ (r.doc.prepared_by or "")|e }}</td></tr>{% endfor %}
+{% if lines|selectattr("limit")|rejectattr("limit_column")|list %}<tr class="accept"><td colspan="5">{{ _("Accept limit") }}</td>{% for line in lines %}<td class="mid">{{ line.limit if not line.limit_column }}</td>{% if line.limit_column %}<td></td>{% endif %}{% endfor %}<td></td><td></td></tr>{% endif %}</table>
+{% endif %}
+{% if loop.last %}
+{% if reports|selectattr("doc.comments")|list %}<table><tr><td class="sec" colspan="2">{{ _("Service comments") }}</td></tr>
+{% set ns2 = namespace(seen=[]) %}{% for r in reports %}{% for c in r.doc.comments %}{% if c.comment not in ns2.seen %}{% set ns2.seen = ns2.seen + [c.comment] %}<tr><td style="width:28%">{% set who = [] %}{% for o in reports %}{% if c.comment in o.doc.comments|map(attribute="comment")|list %}{% if who.append(o.head.job) %}{% endif %}{% endif %}{% endfor %}{{ (_("All jobs") if who|length == reports|length else who|join(", "))|e }}</td><td>{{ c.comment|e }}</td></tr>{% endif %}{% endfor %}{% endfor %}</table>{% endif %}
+{% with doc = (reports[0].doc if approved else None), prepared = reports|map(attribute="doc.prepared_by")|select|unique|join(", "), approved_on = reports[0].approved_on %}{% include "workshop_repair/templates/includes/report_sign.html" %}{% endwith %}
+{% endif %}
+</div>
+{% endfor %}

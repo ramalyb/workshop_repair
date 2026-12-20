@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt, getdate
 
-from workshop_repair import kits
+from workshop_repair import kits, reports
 from workshop_repair.details import FIELDS
 from workshop_repair.workshop_repair.doctype.workshop_material.workshop_material import refresh_material
 
@@ -64,6 +64,8 @@ class RepairJob(Document):
 		refresh_material(self.material)
 
 	def on_trash(self):
+		for report in frappe.get_all("Repair Report", {"repair_job": self.name}, pluck="name"):
+			frappe.delete_doc("Repair Report", report, ignore_permissions=True, force=True, flags=frappe._dict(from_job=True))
 		for task in frappe.get_all("Task", {"wr_repair_job": self.name}, pluck="name"):
 			frappe.delete_doc("Task", task, ignore_permissions=True)
 		refresh_material(self.material, exclude=self.name)
@@ -176,7 +178,8 @@ class RepairJob(Document):
 			return "Waiting for Customer"
 		open_tasks = [t for t in self.get_tasks() if t.status not in CLOSED_TASK]
 		if not open_tasks:
-			return "Ready"
+			# Required reports must be complete before the piece can leave
+			return "Testing" if reports.blocking_reports(self) else "Ready"
 		if self.missing_spares():
 			return "Waiting for Spares"
 		return "Testing" if open_tasks[0].wr_stage == "Testing" else "Repair"
@@ -189,6 +192,8 @@ class RepairJob(Document):
 		if self.status not in ("Inspection", "Cancelled") or self.inspection_result != "Pending" or any(flt(d.used_qty) for d in self.spares):
 			return True
 		if any(t.status in ("Working", "Completed") or t.wr_started_at for t in self.get_tasks()):
+			return True
+		if frappe.db.exists("Repair Report", {"repair_job": self.name}):
 			return True
 		return any(
 			frappe.db.sql(f"select 1 from `tab{dt}` where wr_repair_job=%s and docstatus<2 limit 1", self.name)

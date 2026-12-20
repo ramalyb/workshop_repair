@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-20 16:00:00.000000",
+ "creation": "2026-12-20 18:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -10,9 +10,15 @@
   "customer_goods_warehouse",
   "cost_center",
   "c1",
+  "report_logo",
+  "principal_logo",
+  "report_tagline",
+  "report_stamp",
   "price_list",
   "spares_markup",
-  "activity_type"
+  "activity_type",
+  "s_appr",
+  "approvers"
  ],
  "fields": [
   {
@@ -53,6 +59,29 @@
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "report_logo",
+   "fieldtype": "Attach Image",
+   "label": "Report Logo"
+  },
+  {
+   "fieldname": "principal_logo",
+   "fieldtype": "Attach Image",
+   "label": "Principal Logo",
+   "description": "Printed at the top right, e.g. the manufacturer you are a service provider for."
+  },
+  {
+   "fieldname": "report_tagline",
+   "fieldtype": "Data",
+   "label": "Report Tagline",
+   "description": "e.g. Authorised Service Provider for ..."
+  },
+  {
+   "fieldname": "report_stamp",
+   "fieldtype": "Attach Image",
+   "label": "Company Stamp",
+   "description": "Printed only on approved reports."
+  },
+  {
    "fieldname": "price_list",
    "fieldtype": "Link",
    "label": "Spares Price List",
@@ -69,11 +98,23 @@
    "fieldtype": "Link",
    "label": "Timesheet Activity",
    "options": "Activity Type"
+  },
+  {
+   "fieldname": "s_appr",
+   "fieldtype": "Section Break",
+   "label": "Report Approval"
+  },
+  {
+   "fieldname": "approvers",
+   "fieldtype": "Table",
+   "label": "Approvers",
+   "options": "Workshop Approver",
+   "description": "Only these users can approve reports. If the list is empty, any Workshop Supervisor can."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 16:00:00.000000",
+ "modified": "2026-12-20 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Repair Settings",

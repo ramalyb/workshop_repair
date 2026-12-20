@@ -116,6 +116,8 @@ class MyRepairJobs {
 			actions = `<div class="mj-pair"><button class="mj-btn" data-act="${running ? "pause" : "start"}">${running ? __("Pause") : __("Start")}</button>${finish}</div>`;
 		} else if (d.status.startsWith("Waiting")) {
 			actions = `<div class="mj-note">${d.status === "Waiting for Customer" ? __("On hold until the customer approves.") : __("On hold until the spares arrive.")}</div>`;
+		} else if (!cur && d.blocking.length) {
+			actions = `<div class="mj-note">${__("All tasks are done. Before delivery, complete: {0}", [d.blocking.map(h).join(", ")])}</div>`;
 		} else if (d.status === "Ready") {
 			actions = `<div class="mj-list" style="margin-top:12px"><div class="mj-line"><strong>${__("All tasks done. Ready to deliver.")}</strong></div></div>`;
 		}
@@ -140,6 +142,8 @@ class MyRepairJobs {
 			${d.rejection_reason ? `<div class="mj-note">${__("Rejected")}: ${h(d.rejection_reason)}</div>` : ""}
 			${spares ? `<h2>${d.pick_mode === "need" ? __("Parts needed") : __("Parts used")}</h2><div class="mj-list">${spares}</div>` : ""}
 			${d.pick_mode ? `<div class="mj-pair"><button class="mj-btn" data-act="pick">${__("Pick parts")}</button></div>` : ""}
+			${d.reports.length ? `<h2>${__("Reports")}</h2><div class="mj-list">${d.reports.map((r) => `<div class="mj-line"><span class="mj-grow"><strong>${h(r.template)}</strong><br><span class="${r.result === "Fail" ? "mj-over" : "mj-muted"}">${__(r.status)}${r.result ? `, ${r.result === "Fail" ? __("failed") : __("passed")}` : ""}${
+				r.required && !["Completed", "Approved"].includes(r.status) ? `, ${__("needed before delivery")}` : ""}</span></span><button class="btn btn-default" style="min-height:44px" data-act="report" data-arg="${h(r.template)}">${["Completed", "Approved"].includes(r.status) ? __("View") : __("Fill in")}</button></div>`).join("")}</div>` : ""}
 			<div class="mj-pair"><button class="mj-btn" data-act="photo">${__("Add photo")}</button><button class="mj-btn" data-act="problem">${__("Report problem")}</button></div>
 			${d.can_reject ? `<div class="mj-pair"><button class="mj-btn" data-act="inspection" data-arg="reject">${__("Reject, needs major part")}</button></div>` : ""}
 			<div class="mj-photos">${d.photos.map((p) => `<a href="${h(p)}" target="_blank"><img src="${h(p)}" alt="${__("Job photo")}"></a>`).join("")}</div>`);
@@ -163,6 +167,15 @@ class MyRepairJobs {
 	}
 	finish() {
 		return this.act("finish", { task: this.d.current.name });
+	}
+	report(template) {
+		clearInterval(this.timer);
+		this.body.html(`<button class="mj-back" data-act="leave_report">&lsaquo; ${h(this.d.name)}</button><div class="mj-editor"></div>`);
+		this.editor = new workshop_repair.ReportEditor({ wrapper: this.body.find(".mj-editor"), job: this.d.name, template, on_change: (_data, finished) => finished && this.show() });
+	}
+	leave_report() {
+		if (this.editor && this.editor.dirty) frappe.confirm(__("Leave without saving this report?"), () => this.show());
+		else this.show();
 	}
 	pick() {
 		workshop_repair.pick_parts(this.d.name, () => this.show());
@@ -189,11 +202,8 @@ class MyRepairJobs {
 		input.onchange = async () => {
 			if (!input.files[0]) return;
 			try {
-				const image = await createImageBitmap(input.files[0], { imageOrientation: "from-image" });
-				const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-				const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
-				canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-				await this.act("add_photo", { job: this.d.name, data: canvas.toDataURL("image/jpeg", 0.8) });
+				const data = await workshop_repair.read_photo(input.files[0]);
+				await this.act("add_photo", { job: this.d.name, data });
 			} catch (e) {
 				if (!e.responseJSON && !e.status) frappe.msgprint(__("The photo could not be read"));
 			}

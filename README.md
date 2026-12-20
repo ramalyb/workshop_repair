@@ -77,6 +77,15 @@ Hoerbiger Material No, OEM Material No, Type, Stage, Compressor Make, Compressor
 * A part used but not quoted is recorded without changing the price. To charge for it use **More > Charge Unquoted Parts** on the Repair Job, then the extra quotation.
 * Parts left over from an opened kit can be received back with a Stock Entry (Material Receipt) that names the Repair Job on the row. The kit still counts as used and the job's cost goes down.
 
+### Inspection and test reports
+
+* Five reports come ready: Valve Inspection, Valve Leak Test, Valve Final, Packing Inspection and Packing Final. Technicians fill them in on **My Jobs**. Rows marked * are needed to complete a report.
+* Readings are compared with the limits and marked passed or failed. Limits that are typed in are remembered for the part number; readings are not.
+* The leak test and final reports must be complete before a job becomes Ready. After a failed result, retest, or have an approver accept it. Jobs that existed before the reports were installed are not held back.
+* Approve and print from the Project: **Repair Jobs > Inspection and Test Reports**. Print one group report, one report per job, or both. The signature and stamp print only on approved reports. An approver can reopen a report to correct it.
+* Submitting a quotation attaches the finished inspection reports as a PDF and the email window selects it. A quotation for a job without a finished report shows a warning. The PDF is replaced when the reports are approved; use **Attach Inspection Reports** to refresh it at any other time.
+* **Setup:** in Workshop Repair Settings add the logos, the stamp and the approvers with their signatures. Without approvers, any Workshop Supervisor can approve. In each **Repair Report Template** enter the form number, date and revision, and change rows, limits, comments or photo names. To add a report, for example for piston rods, make a new template.
+
 ### When a material is rejected
 
 * **Before the order:** the occasional spares go into the first quotation.
