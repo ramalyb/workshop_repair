@@ -34,6 +34,9 @@ def components(item):
 
 
 def validate_item(doc, method=None):
+	for row in doc.get("wr_spares") or []:
+		if flt(row.qty) <= 0:
+			frappe.throw(_("Spares for Repair row {0}: the installed quantity of {1} cannot be zero").format(row.idx, row.spare_name or row.spare))
 	if not cint(doc.get("wr_is_kit")):
 		return
 	contents = doc.get("wr_kit_items") or []

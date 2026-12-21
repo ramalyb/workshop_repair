@@ -6,3 +6,4 @@ workshop_repair.patches.v0_2.engraved_numbers
 workshop_repair.patches.v0_4.report_templates
 workshop_repair.patches.v0_5.repair_steps
 workshop_repair.patches.v0_6.installed_qty
+workshop_repair.patches.v0_6_1.no_zero_installed

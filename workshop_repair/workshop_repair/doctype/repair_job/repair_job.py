@@ -120,6 +120,13 @@ class RepairJob(Document):
 			if row.name not in old and not flt(row.installed_qty):
 				# A new row takes what is fitted from the part number's list
 				row.installed_qty = 1 if listed.get(row.spare) and kits.kit_info(row.spare)[0] else listed.get(row.spare, 0)
+			if row.name in old and old[row.name] > 0 and flt(row.installed_qty) <= 0:
+				frappe.throw(_("Row {0}: the installed quantity of {1} cannot be zero").format(row.idx, row.spare_name or row.spare))
+			if flt(row.installed_qty) <= 0:
+				# A spare that is not on the part number's list yet: at least what is quoted or used
+				row.installed_qty = 1 if kits.kit_info(row.spare)[0] else max(1, flt(row.qty), flt(row.used_qty))
+				if row.name not in old:
+					continue
 			was = old[row.name] if row.name in old else listed.get(row.spare, 0)
 			if flt(row.installed_qty) != was and not self.flags.from_receiving:
 				if not can_change_installed():
