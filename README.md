@@ -81,6 +81,7 @@ Hoerbiger Material No, OEM Material No, Type, Stage (shown as Compressor Stage),
 
 * On the Item, **Spares for Repair** lists the kits and spares fitted in the part, with the **Installed Qty** in one piece, at least 1. Kits count as 1.
 * Each new job lists all of them with their installed quantity. Standard ones are quoted at that quantity; occasional ones start at 0 and are chosen in **Pick Parts**.
+* To fill many part numbers at once use **Upload Spares List** (on the workspace or the Item list). Download the template or the current lists, edit in Excel and upload. The file is checked first and nothing is saved while any row has an error. Tick *Replace* to make the file the whole list of each part number in it.
 * Only a Workshop Supervisor can change an installed quantity on a job. The change is saved on the Item for the next piece.
 * **Quantity Above Installed** in Workshop Repair Settings decides what happens when a quoted or used quantity is more than installed: **Warn** (default) or **Block**.
 

@@ -13,6 +13,7 @@ extend_bootinfo = "workshop_repair.events.boot"
 app_include_css = "/assets/workshop_repair/css/workshop.css"
 
 doctype_js = {"Project": "public/js/project.js", "Quotation": "public/js/quotation.js"}
+doctype_list_js = {"Item": "public/js/item_list.js"}
 
 override_doctype_dashboards = {"Project": "workshop_repair.events.project_dashboard"}
 
