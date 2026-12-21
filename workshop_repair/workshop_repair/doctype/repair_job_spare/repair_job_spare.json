@@ -1,12 +1,13 @@
 {
  "actions": [],
- "creation": "2026-12-21 08:00:00.000000",
+ "creation": "2026-12-21 14:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "spare",
   "spare_name",
   "spare_type",
+  "installed_qty",
   "qty",
   "used_qty",
   "issued_qty",
@@ -31,7 +32,7 @@
    "fieldtype": "Data",
    "label": "Spare Name",
    "fetch_from": "spare.item_name",
-   "columns": 2,
+   "columns": 1,
    "read_only": 1,
    "in_list_view": 1
   },
@@ -43,6 +44,15 @@
    "default": "Standard",
    "reqd": 1,
    "columns": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "installed_qty",
+   "fieldtype": "Float",
+   "label": "Installed Qty",
+   "non_negative": 1,
+   "columns": 1,
+   "description": "Fitted in this piece. Only a Workshop Supervisor can change it; the change is kept for the part number.",
    "in_list_view": 1
   },
   {
@@ -107,7 +117,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-21 08:00:00.000000",
+ "modified": "2026-12-21 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Repair Job Spare",

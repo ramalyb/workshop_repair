@@ -27,7 +27,7 @@ def custom_fields():
 		"Item": [
 			{"fieldname": "wr_spares_section", "label": "Spares List", "fieldtype": "Section Break", "insert_after": "description", "collapsible": 1},
 			{"fieldname": "wr_spares", "label": "Spares for Repair", "fieldtype": "Table", "options": "Repair Item Spare", "insert_after": "wr_spares_section",
-				"description": "Kits and spares for this part number. Standard ones are added to every new repair job. All of them are offered in Pick Parts."},
+				"description": "Kits and spares fitted in this part number, with the quantity installed in one piece. All are listed on every new repair job; Standard ones are quoted at the installed quantity."},
 			{"fieldname": "wr_is_kit", "label": "Is a Repair Kit", "fieldtype": "Check", "insert_after": "wr_spares"},
 			{"fieldname": "wr_kit_type", "label": "Kit Type", "fieldtype": "Select", "options": "Stocked Kit\nMade from Spares", "default": "Stocked Kit", "insert_after": "wr_is_kit", "depends_on": "wr_is_kit",
 				"description": "Stocked Kit: bought and stocked as one item. Made from Spares: using it takes the spares inside from stock."},

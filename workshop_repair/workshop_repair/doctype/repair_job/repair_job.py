@@ -26,9 +26,10 @@ class RepairJob(Document):
 		self.labour_charge = self.labour_charge or template.labour_charge
 		self.unrepaired_charge = self.unrepaired_charge or template.unrepaired_charge
 		if not self.spares and self.item_code:
+			# Every spare of the part number is listed with what is fitted. Standard ones are quoted at that quantity.
 			for row in frappe.get_doc("Item", self.item_code).get("wr_spares") or []:
-				if row.spare_type == "Standard":
-					self.append("spares", {"spare": row.spare, "spare_type": "Standard", "qty": row.qty})
+				installed = 1 if kits.kit_info(row.spare)[0] else flt(row.qty)
+				self.append("spares", {"spare": row.spare, "spare_type": row.spare_type, "installed_qty": installed, "qty": installed if row.spare_type == "Standard" else 0})
 
 	def set_from_material(self):
 		material = frappe.get_cached_doc("Workshop Material", self.material)
@@ -42,6 +43,8 @@ class RepairJob(Document):
 			frappe.throw(_("{0} {1} is still open on job {2}").format(self.repair_type, material.engraved_job_no or material.name, busy))
 
 	def validate(self):
+		self.check_installed()
+		self.mark_unquoted_extras()
 		self.lock_ordered_spares()
 		self.set_links()
 		self.set_prices()
@@ -53,6 +56,7 @@ class RepairJob(Document):
 		self.create_tasks()
 
 	def on_update(self):
+		self.save_installed()
 		before = self.get_doc_before_save()
 		if before and before.technician != self.technician:
 			for task in frappe.get_all("Task", {"wr_repair_job": self.name, "status": ["not in", CLOSED_TASK]}, ["name", "wr_technician", "wr_started_at"]):
@@ -103,6 +107,62 @@ class RepairJob(Document):
 		) if self.name else []
 
 	# ---- prices
+
+	def check_installed(self):
+		"""Installed quantities are kept per part number, so only a supervisor may change them."""
+		before = self.get_doc_before_save()
+		old = {d.name: flt(d.installed_qty) for d in before.spares} if before else {}
+		listed = {r.spare: flt(r.qty) for r in frappe.get_doc("Item", self.item_code).get("wr_spares") or []} if self.item_code else {}
+		self.flags.installed_changes = []
+		for row in self.spares:
+			if kits.kit_info(row.spare)[0] and flt(row.installed_qty) > 1:
+				row.installed_qty = 1
+			if row.name not in old and not flt(row.installed_qty):
+				# A new row takes what is fitted from the part number's list
+				row.installed_qty = 1 if listed.get(row.spare) and kits.kit_info(row.spare)[0] else listed.get(row.spare, 0)
+			was = old[row.name] if row.name in old else listed.get(row.spare, 0)
+			if flt(row.installed_qty) != was and not self.flags.from_receiving:
+				if not can_change_installed():
+					frappe.throw(_("Row {0}: only a Workshop Supervisor can change the installed quantity of {1}").format(row.idx, row.spare_name or row.spare))
+				if flt(row.installed_qty) > 0:
+					self.flags.installed_changes.append(row)
+		over = []
+		for spare in dict.fromkeys(r.spare for r in self.spares):
+			rows = [r for r in self.spares if r.spare == spare]
+			installed = max(flt(r.installed_qty) for r in rows)
+			if not installed:
+				continue
+			for label, qty in ((_("Quoted"), sum(flt(r.qty) for r in rows if not r.is_extra or r.approved)), (_("Used"), sum(flt(r.used_qty) for r in rows))):
+				if qty > installed:
+					over.append(_("{0}: {1} {2}, but only {3} installed").format(rows[0].spare_name or spare, label, f"{qty:g}", f"{installed:g}"))
+		if over:
+			if frappe.db.get_single_value("Workshop Repair Settings", "over_installed") == "Block":
+				frappe.throw("<br>".join(map(frappe.utils.escape_html, over)), title=_("More than installed"))
+			frappe.msgprint([frappe.utils.escape_html(m) for m in over], title=_("More than installed"), indicator="orange", as_list=True)
+
+	def save_installed(self):
+		"""Keep a supervisor's installed quantity on the part number for the next piece."""
+		changes = self.flags.installed_changes or []
+		if not changes or not self.item_code:
+			return
+		item = frappe.get_doc("Item", self.item_code)
+		for row in changes:
+			listed = next((r for r in item.get("wr_spares") if r.spare == row.spare), None)
+			if listed:
+				listed.qty = row.installed_qty
+			else:
+				item.append("wr_spares", {"spare": row.spare, "qty": row.installed_qty, "spare_type": row.spare_type or "Occasional"})
+		item.flags.ignore_permissions = True
+		item.save()
+		self.flags.installed_changes = []
+
+	def mark_unquoted_extras(self):
+		"""A listed spare used after the order without being quoted is an extra the customer must approve."""
+		if not self.sales_order:
+			return
+		for row in self.spares:
+			if not flt(row.qty) and flt(row.used_qty) and not row.is_extra:
+				row.is_extra, row.approved = 1, 0
 
 	def lock_ordered_spares(self):
 		"""What the customer ordered stays fixed. Anything new is an extra that needs approval."""
@@ -322,3 +382,7 @@ def get_spare_price(item):
 	if not cost:
 		cost = flt(frappe.db.get_value("Item", item, "last_purchase_rate"))
 	return flt(cost * (1 + flt(settings.spares_markup) / 100), 2)
+
+
+def can_change_installed():
+	return bool({"Workshop Supervisor", "System Manager"} & set(frappe.get_roles()))

@@ -103,7 +103,7 @@ def job_detail(job):
 		"can_work": bool(current and (doc.status in ("Repair", "Testing") or (doc.status == "Inspection" and current["stage"] == "Inspection"))),
 		"can_reject": doc.status in ("Repair", "Testing"),
 		"pick_mode": kits.pick_mode(doc), "reports": reports.reports_of(doc), "blocking": [r["template"] for r in reports.blocking_reports(doc)],
-		"spares": [{"row": d.name, "kit": bool(kits.kit_info(d.spare)[0]), "spare": d.spare, "name": d.spare_name or d.spare, "qty": d.qty, "used": d.used_qty} for d in doc.spares],
+		"spares": [{"row": d.name, "kit": bool(kits.kit_info(d.spare)[0]), "spare": d.spare, "name": d.spare_name or d.spare, "qty": d.qty, "used": d.used_qty, "installed": d.installed_qty} for d in doc.spares if flt(d.qty) or flt(d.used_qty) or flt(d.issued_qty)],
 		"photos": frappe.get_all("File", {"attached_to_doctype": "Repair Job", "attached_to_name": doc.name}, pluck="file_url", order_by="creation desc", limit=12),
 		"employee": bool(me),
 	}
@@ -279,7 +279,11 @@ def inspect(job, result, reason=None, spares=None):
 		for row in spares:
 			if flt(row.get("qty")) <= 0 or not frappe.db.exists("Item", row.get("spare")):
 				frappe.throw(_("Check the spare {0} and its quantity").format(row.get("spare") or ""))
-			doc.append("spares", {"spare": row["spare"], "qty": flt(row["qty"]), "spare_type": "Occasional"})
+			listed = None if doc.sales_order else next((d for d in doc.spares if d.spare == row["spare"] and not flt(d.qty) and not d.is_extra), None)
+			if listed:
+				listed.qty = flt(row["qty"])
+			else:
+				doc.append("spares", {"spare": row["spare"], "qty": flt(row["qty"]), "spare_type": "Occasional"})
 		doc.rejection_reason = reason.strip()
 	for task in doc.get_tasks():
 		if task.wr_started_at:

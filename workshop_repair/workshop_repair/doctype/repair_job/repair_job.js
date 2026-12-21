@@ -4,6 +4,7 @@ frappe.ui.form.on("Repair Job", {
 		frm.set_query("spare", "spares", () => ({ filters: { disabled: 0, is_stock_item: 1 } }));
 	},
 	refresh(frm) {
+		frm.fields_dict.spares.grid.update_docfield_property("installed_qty", "read_only", !frappe.user.has_role(["Workshop Supervisor", "System Manager"]));
 		if (frm.is_new()) return;
 		const d = frm.doc;
 		const color = { Ready: "green", "Return Unrepaired": "red", Delivered: "gray", Cancelled: "gray" }[d.status];

@@ -50,7 +50,7 @@ workshop_repair.pick_parts = async function (job, done) {
 	const btn = "width:44px;height:44px;flex:none;border-radius:8px;border:1.5px solid #8A98A3;background:var(--card-bg);color:var(--text-color);font-size:22px;line-height:1";
 	const row = (p, i) => {
 		const stock = p.stock == null ? "" : p.stock > 0 ? __("{0} in stock", [num(p.stock)]) : `<span style="color:#B4481E">${__("Not in stock")}</span>`;
-		const info = [p.kit ? __("Kit") : "", __(p.type), need ? "" : p.quoted ? __("Quoted {0}", [num(p.quoted)]) : __("Not quoted"), stock].filter(Boolean).join(" · ");
+		const info = [p.kit ? __("Kit") : "", __(p.type), p.installed ? __("{0} installed", [num(p.installed)]) : "", need ? "" : p.quoted ? __("Quoted {0}", [num(p.quoted)]) : __("Not quoted"), stock].filter(Boolean).join(" · ");
 		const inside = p.kit && p.contents.length ? `<details style="margin-top:4px"><summary>${__("What is inside")}</summary>${p.contents.map((c) => `<div>${esc(c.name)} (${esc(c.spare)}) x ${num(c.qty)}</div>`).join("")}</details>` : "";
 		return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color)">
 			<div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.name)}</strong> <span class="text-muted">${esc(p.spare)}</span><div class="text-muted">${info}</div>${inside}</div>
@@ -80,7 +80,7 @@ workshop_repair.pick_parts = async function (job, done) {
 		const { i, step } = e.currentTarget.dataset;
 		const p = parts[i];
 		value[p.spare] = Math.max(need ? 0 : p.issued, flt(value[p.spare]) + cint(step));
-		body.find(`[data-qty="${i}"]`).text(num(value[p.spare]));
+		body.find(`[data-qty="${i}"]`).text(num(value[p.spare])).css("color", p.installed && value[p.spare] > p.installed ? "#B3261E" : "");
 	});
 	dialog.show();
 };

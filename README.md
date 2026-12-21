@@ -77,6 +77,13 @@ Hoerbiger Material No, OEM Material No, Type, Stage (shown as Compressor Stage),
 * A part used but not quoted is recorded without changing the price. To charge for it use **More > Charge Unquoted Parts** on the Repair Job, then the extra quotation.
 * Parts left over from an opened kit can be received back with a Stock Entry (Material Receipt) that names the Repair Job on the row. The kit still counts as used and the job's cost goes down.
 
+### Spares and installed quantity
+
+* On the Item, **Spares for Repair** lists the kits and spares fitted in the part, with the **Installed Qty** in one piece. Kits count as 1.
+* Each new job lists all of them with their installed quantity. Standard ones are quoted at that quantity; occasional ones start at 0 and are chosen in **Pick Parts**.
+* Only a Workshop Supervisor can change an installed quantity on a job. The change is saved on the Item for the next piece.
+* **Quantity Above Installed** in Workshop Repair Settings decides what happens when a quoted or used quantity is more than installed: **Warn** (default) or **Block**.
+
 ### Repair steps
 
 * **Valve:** Receiving, Dismantling, De-Greasing, Sand Blasting, Crack Testing, Pre-Inspection, Xylan Coating, Machining, Final Assembly, Leakage Testing, Final Inspection, Oil Dipping, Packaging. **Packing** has the same steps without Xylan Coating. Change them in Repair Type; a change applies to new jobs only.

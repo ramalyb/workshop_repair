@@ -180,6 +180,7 @@ def parts_for_picking(job):
 		part["quoted"] = sum(flt(r.qty) for r in rows)
 		part["used"] = sum(flt(r.used_qty) for r in rows)
 		part["issued"] = sum(flt(r.issued_qty) for r in rows)
+		part["installed"] = max([flt(r.installed_qty) for r in rows] or [1 if part["kit"] else part["qty"]])
 		part["stock"] = in_stock(part["spare"], job.name, job.company)
 	return parts
 
@@ -215,7 +216,7 @@ def pick(job, parts):
 		if mode == "need":
 			for extra in rows[1:]:
 				doc.remove(extra)
-			if rows and qty:
+			if rows and (qty or flt(rows[0].installed_qty)):
 				rows[0].qty = qty
 			elif rows:
 				doc.remove(rows[0])

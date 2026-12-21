@@ -1,6 +1,6 @@
 {
  "actions": [],
- "creation": "2026-12-21 08:00:00.000000",
+ "creation": "2026-12-21 14:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -8,6 +8,7 @@
   "default_company",
   "spares_warehouse",
   "customer_goods_warehouse",
+  "over_installed",
   "goods_uom",
   "cost_center",
   "c1",
@@ -48,6 +49,14 @@
    "label": "Customer Goods Warehouse",
    "options": "Warehouse",
    "description": "Received customer materials are kept here at zero value until they are delivered back."
+  },
+  {
+   "fieldname": "over_installed",
+   "fieldtype": "Select",
+   "label": "Quantity Above Installed",
+   "options": "Warn\nBlock",
+   "default": "Warn",
+   "description": "What happens when a quoted or used quantity is more than the installed quantity."
   },
   {
    "fieldname": "goods_uom",
@@ -122,7 +131,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-21 08:00:00.000000",
+ "modified": "2026-12-21 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Workshop Repair",
  "name": "Workshop Repair Settings",
