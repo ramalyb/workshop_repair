@@ -79,6 +79,21 @@ def after_install():
 
 def after_migrate():
 	create_custom_fields(custom_fields(), ignore_validate=True)
+	set_goods_uom()
+
+
+def set_goods_uom():
+	"""Show the unit in use in the settings, so it can be changed there."""
+	if not frappe.get_meta("Workshop Repair Settings").has_field("goods_uom"):
+		return
+	if frappe.db.get_single_value("Workshop Repair Settings", "goods_uom"):
+		return
+	from workshop_repair.goods import goods_uom
+
+	try:
+		frappe.db.set_single_value("Workshop Repair Settings", "goods_uom", goods_uom())
+	except frappe.ValidationError:
+		frappe.clear_messages()
 
 
 def create_defaults():
@@ -110,6 +125,7 @@ def create_defaults():
 		settings.price_list = frappe.db.get_single_value("Selling Settings", "selling_price_list")
 		settings.flags.ignore_mandatory = True
 		settings.save(ignore_permissions=True)
+	set_goods_uom()
 
 
 def repair_steps(repair_type):

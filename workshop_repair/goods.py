@@ -41,7 +41,7 @@ def goods_item(repair_type):
 		root = frappe.db.get_value("Item Group", {"parent_item_group": ["in", ["", None]], "is_group": 1}) or "All Item Groups"
 		frappe.get_doc({"doctype": "Item Group", "item_group_name": "Customer Goods", "parent_item_group": root}).insert(ignore_permissions=True)
 	doc = frappe.get_doc({
-		"doctype": "Item", "item_code": name, "item_name": name, "item_group": "Customer Goods", "stock_uom": "Nos",
+		"doctype": "Item", "item_code": name, "item_name": name, "item_group": "Customer Goods", "stock_uom": goods_uom(),
 		"description": _("Belongs to the customer. Kept at zero value while it is being repaired."),
 		"is_stock_item": 1, "has_serial_no": serials_enabled(), "is_sales_item": 0, "is_purchase_item": 0, "include_item_in_manufacturing": 0,
 	})
@@ -50,6 +50,16 @@ def goods_item(repair_type):
 	frappe.db.set_value("Repair Type", repair_type, "customer_item", doc.name)
 	frappe.clear_document_cache("Repair Type", repair_type)
 	return doc.name
+
+
+def goods_uom():
+	"""The unit set in Workshop Repair Settings, else the site's default stock unit."""
+	uom = frappe.db.get_single_value("Workshop Repair Settings", "goods_uom") or frappe.db.get_single_value("Stock Settings", "stock_uom")
+	if not uom or not frappe.db.exists("UOM", uom):
+		uom = next((u for u in ("Nos", "Nos.", "Unit", "Pcs", "PCS", "EA") if frappe.db.exists("UOM", u)), None)
+	if not uom:
+		frappe.throw(_("Set the Customer Goods UOM in Workshop Repair Settings"))
+	return uom
 
 
 def move(rows, direction, company, project, date, remarks, delivery_note=None):
@@ -65,10 +75,10 @@ def move(rows, direction, company, project, date, remarks, delivery_note=None):
 	for item, number, warehouse in rows:
 		grouped.setdefault((item, warehouse), []).append(number)
 	for (item, warehouse), numbers in grouped.items():
-		serials = frappe.get_cached_value("Item", item, "has_serial_no")
+		serials, uom = frappe.get_cached_value("Item", item, ["has_serial_no", "stock_uom"])
 		entry.append("items", {
 			"item_code": item, "qty": len(numbers), "t_warehouse" if direction == "in" else "s_warehouse": warehouse,
-			"uom": "Nos", "stock_uom": "Nos", "conversion_factor": 1, "use_serial_batch_fields": 1, "serial_no": "\n".join(numbers) if serials else None,
+			"uom": uom, "stock_uom": uom, "conversion_factor": 1, "use_serial_batch_fields": 1, "serial_no": "\n".join(numbers) if serials else None,
 			"basic_rate": 0, "allow_zero_valuation_rate": 1, "project": project,
 		})
 	entry.flags.ignore_permissions = True
