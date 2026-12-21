@@ -30,3 +30,11 @@
 .wr-compact>thead>tr>th,.wr-compact>tbody>tr>td{padding:3px 8px!important;font-size:12px!important;line-height:1.35;vertical-align:middle}
 .wr-compact>thead>tr>th{font-size:11.5px;font-weight:600}
 .wr-compact .btn-xs{padding:0 6px;font-size:11px}
+.wr-pick{font-size:12px;line-height:1.3}
+.wr-pick-note{font-size:12px;margin-bottom:6px}
+.wr-pick-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border-color)}
+.wr-pick-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.wr-pick-name details{margin-top:2px}
+.wr-pick-btn{width:30px;height:30px;flex:none;border-radius:6px;border:1px solid #8A98A3;background:var(--card-bg);color:var(--text-color);font-size:17px;line-height:1;padding:0}
+.wr-pick-qty{min-width:24px;text-align:center;font-size:14px}
+@media (max-width:600px){.wr-pick-btn{width:38px;height:38px}}
