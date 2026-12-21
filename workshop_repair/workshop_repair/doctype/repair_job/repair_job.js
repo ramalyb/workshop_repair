@@ -85,7 +85,7 @@ async function show_reports(frm) {
 	const wrapper = frm.get_field("reports_html").$wrapper.empty();
 	if (!message.length) return;
 	const workshop = frappe.user.has_role(["Workshop Technician", "Workshop Supervisor", "System Manager"]);
-	wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered"><thead><tr><th>${__("Report")}</th><th>${__("Status")}</th><th>${__("Result")}</th><th></th></tr></thead><tbody>${message
+	wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered wr-compact"><thead><tr><th>${__("Report")}</th><th>${__("Status")}</th><th>${__("Result")}</th><th></th></tr></thead><tbody>${message
 		.map((r, i) => `<tr><td>${r.name ? `<a href="${frappe.utils.get_form_link("Repair Report", r.name)}">${esc(r.template)}</a>` : esc(r.template)}${r.required ? ` <span class="text-muted">${__("needed before delivery")}</span>` : ""}</td>
 		<td>${__(r.status)}</td><td>${r.result ? `<span class="${r.result === "Fail" ? "wre-fail" : "wre-pass"}">${r.result === "Fail" ? __("Failed") : __("Passed")}</span>` : ""}</td>
 		<td>${workshop && !r.name ? `<button class="btn btn-xs btn-default" data-fill="${i}">${__("Fill in")}</button>` : ""}</td></tr>`)
@@ -113,6 +113,6 @@ async function show_tasks(frm) {
 			<td class="text-right">${t.hours ? format_number(t.hours, null, 2) : ""}</td></tr>`
 		)
 		.join("");
-	frm.get_field("tasks_html").$wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered"><thead><tr><th>${__("Task")}</th><th>${__("Repair Stage")}</th>
-		<th>${__("Technician")}</th><th>${__("Status")}</th><th class="text-right">${__("Hours")}</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+	frm.get_field("tasks_html").$wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered wr-compact"><thead><tr><th style="width:30%">${__("Task")}</th><th style="width:14%">${__("Repair Stage")}</th>
+		<th style="width:28%">${__("Technician")}</th><th style="width:20%">${__("Status")}</th><th class="text-right" style="width:8%">${__("Hours")}</th></tr></thead><tbody>${rows}</tbody></table></div>`);
 }

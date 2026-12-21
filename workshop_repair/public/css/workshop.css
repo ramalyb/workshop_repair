@@ -26,3 +26,7 @@
 .wre-actions button.primary{background:#0A4F96;border-color:#0A4F96;color:#fff}
 .wre button:focus-visible{outline:3px solid #F08A24;outline-offset:2px}
 .wre-alert{border:1.5px solid #B3261E;border-radius:8px;padding:12px;margin:16px 0}
+.wr-compact{margin-bottom:0;font-size:12px}
+.wr-compact>thead>tr>th,.wr-compact>tbody>tr>td{padding:3px 8px!important;font-size:12px!important;line-height:1.35;vertical-align:middle}
+.wr-compact>thead>tr>th{font-size:11.5px;font-weight:600}
+.wr-compact .btn-xs{padding:0 6px;font-size:11px}
